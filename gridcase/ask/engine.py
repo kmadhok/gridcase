@@ -3,6 +3,7 @@ checks at the case's as_of, then verify every sentence against the evidence."""
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -40,6 +41,13 @@ class AskResult:
     new_receipts: list[Receipt] = field(default_factory=list)
     dropped: int = 0
     usage: LLMUsage = field(default_factory=LLMUsage)
+
+
+@dataclass
+class AskTimings:
+    model_ms: float = 0.0
+    checks_ms: float = 0.0
+    verify_ms: float = 0.0
 
 
 def case_checker(conn: duckdb.DuckDBPyConnection, case: CaseRecord) -> RunCheck:
@@ -84,27 +92,44 @@ def answer_question(
     receipts: dict[str, Receipt],
     run_check: RunCheck | None,
     max_checks: int = MAX_CHECKS,
+    timings: AskTimings | None = None,
 ) -> AskResult:
     new: list[Receipt] = []
+    timings = timings if timings is not None else AskTimings()
 
     def limited(tool: str, raw: dict[str, Any]) -> Receipt:
         if run_check is None:
             raise ToolError("checks are not available on this page")
         if len(new) >= max_checks:
             raise ToolError(f"at most {max_checks} checks per question")
-        rec = run_check(tool, raw)
+        start = time.perf_counter()
+        try:
+            rec = run_check(tool, raw)
+        finally:
+            timings.checks_ms += (time.perf_counter() - start) * 1000
         new.append(rec)
         return rec
 
-    answer, usage = asker.ask(question, context, limited, run_check is not None)
+    start = time.perf_counter()
+    checks_before = timings.checks_ms
+    try:
+        answer, usage = asker.ask(question, context, limited, run_check is not None)
+    finally:
+        timings.model_ms += (time.perf_counter() - start) * 1000 - (
+            timings.checks_ms - checks_before
+        )
     if answer is None:
         note = Claim(text="Sorry, I couldn't put together an answer just now.", tier="inferred")
         return AskResult([note], False, new, 0, usage)
-    pool = {**receipts, **{r.receipt_id: r for r in new}}
-    sentences = resolve_citations(answer.sentences, pool)
-    checked, dropped = verify(
-        Conclusion(case_id="ask", top_hypothesis=None, ranked=[], claims=sentences),
-        pool,
-        drop_uncited_numbers=True,
-    )
+    start = time.perf_counter()
+    try:
+        pool = {**receipts, **{r.receipt_id: r for r in new}}
+        sentences = resolve_citations(answer.sentences, pool)
+        checked, dropped = verify(
+            Conclusion(case_id="ask", top_hypothesis=None, ranked=[], claims=sentences),
+            pool,
+            drop_uncited_numbers=True,
+        )
+    finally:
+        timings.verify_ms += (time.perf_counter() - start) * 1000
     return AskResult(checked.claims, answer.refused, new, len(dropped), usage)

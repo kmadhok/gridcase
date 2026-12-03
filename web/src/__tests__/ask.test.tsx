@@ -74,3 +74,14 @@ describe("AskPanel", () => {
     await waitFor(() => expect(screen.getByText(/Too many questions/)).toBeInTheDocument());
   });
 });
+
+it("shows a friendly message when the public proxy returns HTML", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<!DOCTYPE html>Bad Gateway", { status: 502 })));
+  render(<AskPanel target={{ page: "now" }} receipts={{}} />);
+  await userEvent.type(screen.getByRole("textbox"), "What changed?");
+  await userEvent.click(screen.getByRole("button", { name: /^ask$/i }));
+  await screen.findByText("That question took too long to answer. Please try again in a minute.");
+  expect(screen.queryByText(/Unexpected token|DOCTYPE/)).not.toBeInTheDocument();
+  await userEvent.type(screen.getByRole("textbox"), "Try again");
+  expect(screen.getByRole("button", { name: /^ask$/i })).toBeEnabled();
+});

@@ -142,10 +142,9 @@ export type AskTarget = { caseId: string } | { page: "now" };
 
 async function ask(target: AskTarget, question: string): Promise<AskResponse> {
   const body = "caseId" in target ? { case_id: target.caseId, question } : { page: target.page, question };
-  const r = await fetch(`${API}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await r.json();
-  if (!r.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `The question box failed (${r.status}).`);
-  return data as AskResponse;
+  return requestJson<AskResponse>(`${API}/ask`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }, "That question took too long to answer. Please try again in a minute.");
 }
 
 export interface CatalogKpi {
@@ -232,17 +231,41 @@ export interface ExploreTask {
   error: string | null;
 }
 
-async function post<T>(url: string, body: unknown, what: string): Promise<T> {
-  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await r.json();
-  if (!r.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `${what} failed (${r.status}).`);
-  return data as T;
+// Finish before the public proxy's roughly 100-second deadline, including body reads.
+const REQUEST_TIMEOUT_MS = 90_000;
+const REQUEST_ERROR = "We couldn't complete that request. Please try again in a minute.";
+
+async function requestJson<T>(url: string, init?: RequestInit, friendly = REQUEST_ERROR): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    let response: Response;
+    let data: unknown;
+    try {
+      response = await fetch(url, { ...init, signal: controller.signal });
+      data = await response.json();
+    } catch {
+      throw new Error(friendly);
+    }
+    if (!response.ok) {
+      // Keep the server's useful validation/rate-limit messages. Gateway failures are generic.
+      const detail = data && typeof data === "object" && "detail" in data ? data.detail : null;
+      throw new Error(response.status < 500 && typeof detail === "string" ? detail : friendly);
+    }
+    return data as T;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  return requestJson<T>(url, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  });
 }
 
 async function get<T>(url: string): Promise<T> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return (await r.json()) as T;
+  return requestJson<T>(url);
 }
 
 export interface TraceSpan {
@@ -297,9 +320,9 @@ export const api = {
   ask,
   exploreSeries: (kpi: string, segment: string, hours: number) =>
     get<SeriesView>(`${API}/explore/series?${new URLSearchParams({ kpi, segment, hours: String(hours) })}`),
-  exploreAsk: (body: ExploreAskBody) => post<ExploreAskResponse>(`${API}/explore/ask`, body, "The question"),
+  exploreAsk: (body: ExploreAskBody) => post<ExploreAskResponse>(`${API}/explore/ask`, body),
   exploreInvestigate: (body: { kpi: string; filters: ExploreFilterIn[]; hour: string }) =>
-    post<ExploreStart>(`${API}/explore/investigate`, body, "Starting the investigation"),
+    post<ExploreStart>(`${API}/explore/investigate`, body),
   exploreTask: (id: string) => get<ExploreTask>(`${API}/explore/investigations/${encodeURIComponent(id)}`),
   /** Static for the life of the page, so fetched once (and again only after a failure). */
   definitions: (): Promise<Definitions> => {
