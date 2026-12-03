@@ -36,7 +36,7 @@ from starlette.routing import Route
 
 from gridcase import config
 from gridcase.ask.context import case_context, now_context
-from gridcase.ask.engine import Asker, answer_question, case_checker, checker_at
+from gridcase.ask.engine import Asker, AskTimings, answer_question, case_checker, checker_at
 from gridcase.ask.llm import default_asker_factory
 from gridcase.ask.openrouter import ChatModel, default_chat_factory
 from gridcase.catalog import catalog
@@ -47,6 +47,7 @@ from gridcase.explore.query import ExploreFilter, public_kpis
 from gridcase.ingest.export import export_markets_if_asked
 from gridcase.ingest.polymarket_load import GAMMA_URL, refresher
 from gridcase.investigate import investigate
+from gridcase.ledger.schema import Receipt
 from gridcase.market_alarm import WatchedSeries, hourly, load_watch, series_view, shared_reads
 from gridcase.market_watch import watch_markets
 from gridcase.memory.cases import CaseRecord, get_case, list_cases
@@ -55,7 +56,7 @@ from gridcase.planner.llm import LLM, AnthropicLLM, FakeLLM
 from gridcase.semantic.kpis import load_kpis, parse_segment
 from gridcase.server.scheduler import drain_scheduled
 from gridcase.server.tasks import TaskRegistry
-from gridcase.store.db import connect
+from gridcase.store.db import connect, evidence_generation
 from gridcase.tools.base import run_tool
 from gridcase.tools.registry import TOOL_INPUTS, TOOL_NAMES
 from gridcase.trace import read_trace
@@ -63,6 +64,7 @@ from gridcase.trace import read_trace
 log = logging.getLogger("gridcase")
 WEB_DIST = config.ROOT / "web" / "dist"
 DIGEST_SETTLE = timedelta(minutes=30)  # the last trades of the day are collected by then
+ASK_CONTEXT_MAX_AGE = timedelta(minutes=15)
 
 
 class DbtDocsFiles(StaticFiles):
@@ -344,26 +346,61 @@ def create_app(
     # request in between is served the stored result. The last snapshot is kept in the store,
     # so a restart serves it at once while the background recomputes.
     pages: dict[str, Any] = {}
+    now_ask: tuple[datetime, int, dict[str, Any], dict[str, Receipt]] | None = None
     pages_lock = threading.Lock()
+    refresh_lock = threading.Lock()
     if snapshot_pages:
         for name, body in conn.execute("SELECT name, body FROM page_snapshots").fetchall():
             pages[name] = json.loads(body)
 
-    def refresh_pages() -> None:
-        at = now()
-        c = cur()
-        try:
-            with shared_reads():  # both pages check the same series at the same moment
-                fresh = {"now": now_payload(c, at), "catalog": jsonable_encoder(catalog(c, at))}
-            for name, body in fresh.items():
-                c.execute(
-                    "INSERT OR REPLACE INTO page_snapshots VALUES (?, ?, ?)",
-                    [name, at, json.dumps(body, separators=(",", ":"))],
+    def refresh_pages(missing_page: str | None = None) -> None:
+        nonlocal now_ask
+        # Include timestamp capture, persistence and publication: a queued refresh cannot
+        # publish an older timestamp after a newer refresh finishes.
+        with refresh_lock:
+            if missing_page is not None:
+                with pages_lock:
+                    if missing_page in pages:
+                        return  # the refresh we waited for already supplied this page
+            start = time.perf_counter()
+            pages_ms = ask_context_ms = 0.0
+            at = now()
+            c = cur()
+            cached = None
+            try:
+                c.execute("BEGIN TRANSACTION")
+                generation = evidence_generation(c)  # anchors the DuckDB read snapshot
+                with shared_reads():
+                    stage = time.perf_counter()
+                    fresh = {"now": now_payload(c, at), "catalog": jsonable_encoder(catalog(c, at))}
+                    pages_ms = (time.perf_counter() - stage) * 1000
+                    stage = time.perf_counter()
+                    try:
+                        ctx, receipts = now_context(c, at)
+                        cached = (at, generation, ctx, receipts)
+                    except Exception:  # the pages remain useful when ask evidence fails
+                        log.warning(
+                            "ask context refresh failed; questions will build live", exc_info=True
+                        )
+                    finally:
+                        ask_context_ms = (time.perf_counter() - stage) * 1000
+                c.execute("COMMIT")
+                for name, body in fresh.items():
+                    c.execute(
+                        "INSERT OR REPLACE INTO page_snapshots VALUES (?, ?, ?)",
+                        [name, at, json.dumps(body, separators=(",", ":"))],
+                    )
+                with pages_lock:
+                    pages.update(fresh)
+                    now_ask = cached
+            finally:
+                c.close()  # also rolls back any failed read transaction
+                log.info(
+                    "refresh_pages timing pages_ms=%.3f ask_context_ms=%.3f total_ms=%.3f",
+                    pages_ms,
+                    ask_context_ms,
+                    (time.perf_counter() - start) * 1000,
                 )
-        finally:
-            c.close()
-        with pages_lock:
-            pages.update(fresh)
 
     def page(name: str, build: Callable[[], Any]) -> Any:
         if not snapshot_pages:
@@ -371,7 +408,7 @@ def create_app(
         with pages_lock:
             if name in pages:
                 return pages[name]
-        refresh_pages()  # nothing stored yet: compute once, then serve that
+        refresh_pages(missing_page=name)  # recheck after any in-flight refresh finishes
         with pages_lock:
             return pages[name]
 
@@ -648,38 +685,76 @@ def create_app(
     @app.post("/api/ask")
     def api_ask(req: AskRequest, request: Request) -> dict[str, Any]:
         """Evidence-only answers (hard rule 6): about a case (read-only checks at its as_of)
-        or the Now page (checks at the current time). Every sentence is verified like the
+        or the Now page (checks at the snapshot's time). Every sentence is verified like the
         conclusion."""
+        start = time.perf_counter()
+        context_ms = 0.0
+        context_source = "case" if req.case_id else "live"
+        checks_enabled = True
+        timings = AskTimings()
         if not req.case_id and req.page != "now":
             raise HTTPException(422, "ask about an investigation (case_id) or the Now page")
         c = cur()
         try:
             if req.case_id:
+                context_start = time.perf_counter()
                 try:
                     case = get_case(c, req.case_id)
                 except KeyError as e:
                     raise HTTPException(404, f"unknown case {req.case_id}") from e
                 limiter.admit(visitor(request))
-                res = answer_question(
-                    asker_factory(),
-                    req.question,
-                    context=case_context(case),
-                    receipts={r.receipt_id: r for r in case.receipts},
-                    run_check=case_checker(c, case),
-                )
-            else:
-                limiter.admit(visitor(request))
-                at = now()
-                ctx, receipts = now_context(c, at)
+                ctx = case_context(case)
+                receipts = {r.receipt_id: r for r in case.receipts}
+                context_ms = (time.perf_counter() - context_start) * 1000
                 res = answer_question(
                     asker_factory(),
                     req.question,
                     context=ctx,
                     receipts=receipts,
-                    run_check=checker_at(c, at),
+                    run_check=case_checker(c, case),
+                    timings=timings,
+                )
+            else:
+                limiter.admit(visitor(request))
+                context_start = time.perf_counter()
+                with pages_lock:
+                    cached = now_ask if snapshot_pages else None
+                if cached is not None and now() - cached[0] > ASK_CONTEXT_MAX_AGE:
+                    cached = None
+                c.execute("BEGIN TRANSACTION")
+                generation = evidence_generation(c)
+                if cached is None:
+                    at = now()
+                    ctx, receipts = now_context(c, at)
+                else:
+                    at, cached_generation, ctx, receipts = cached
+                    checks_enabled = generation == cached_generation
+                    context_source = "snapshot"
+                context_ms = (time.perf_counter() - context_start) * 1000
+                res = answer_question(
+                    asker_factory(),
+                    req.question,
+                    context=ctx,
+                    receipts=receipts,
+                    run_check=checker_at(c, at) if checks_enabled else None,
+                    timings=timings,
                 )
         finally:
             c.close()
+            log.info(
+                "ask timing page=%s question_len=%d context_source=%s checks_enabled=%s "
+                "context_ms=%.3f "
+                "model_ms=%.3f checks_ms=%.3f verify_ms=%.3f total_ms=%.3f",
+                "case" if req.case_id else "now",
+                len(req.question),
+                context_source,
+                checks_enabled,
+                context_ms,
+                timings.model_ms,
+                timings.checks_ms,
+                timings.verify_ms,
+                (time.perf_counter() - start) * 1000,
+            )
         limiter.charge(res.usage.cost_usd)
         return {
             "sentences": [cl.model_dump() for cl in res.sentences],

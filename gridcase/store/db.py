@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,3 +49,42 @@ def one(conn: duckdb.DuckDBPyConnection, sql: str, params: Sequence[Any] = ()) -
     if row is None:
         raise LookupError(f"no row for: {sql}")
     return tuple(row)
+
+
+def evidence_generation(conn: duckdb.DuckDBPyConnection) -> int:
+    """The committed evidence revision visible to this connection's transaction."""
+    return int(one(conn, "SELECT generation FROM evidence_generation WHERE singleton")[0])
+
+
+def write_evidence(
+    conn: duckdb.DuckDBPyConnection,
+    sql: str,
+    params: Sequence[Any] = (),
+    *,
+    invalidate_from: datetime | None = None,
+) -> None:
+    """Mutate trades, markets, gaps or marks and advance their revision in one commit.
+
+    All ingestion writes to these tables must use this helper. Trade/metadata writes must
+    pass the earliest affected hour as invalidate_from; gap/mark coverage is checked afresh.
+    Collection timestamps are retained by late loads, so they cannot serve as a store revision.
+    Even a no-op write conservatively advances the revision. Call outside a transaction.
+    """
+    conn.execute("BEGIN TRANSACTION")
+    try:
+        conn.execute(sql, list(params))
+        conn.execute("UPDATE evidence_generation SET generation = generation + 1")
+        if invalidate_from is not None:
+            # Import here because the alarm reads evidence_generation. Publish the fence
+            # before COMMIT; a rollback only causes conservative cache misses.
+            from gridcase.market_alarm import forget_from
+
+            forget_from(
+                invalidate_from.replace(minute=0, second=0, microsecond=0),
+                conn=conn,
+                generation=evidence_generation(conn),
+            )
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise

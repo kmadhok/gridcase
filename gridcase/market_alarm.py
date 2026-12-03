@@ -13,6 +13,7 @@ newest-first, so an empty hour is unknown, not zero). With too little history th
 from __future__ import annotations
 
 import math
+import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -37,6 +38,7 @@ from gridcase.semantic.kpis import (
     load_kpis,
     segment_label,
 )
+from gridcase.store.db import evidence_generation
 from gridcase.tools.base import rows_hash
 
 HOUR = timedelta(hours=1)
@@ -96,21 +98,71 @@ def _gap_hours(conn: duckdb.DuckDBPyConnection, lo: datetime, hi: datetime) -> s
 # loads every 5, so an hour that ended SETTLED_AFTER ago has all its trades, unless the collector
 # was down then (it fills in later). So only hours our record covers are kept: before where it
 # is known complete and outside recorded gaps. Values are kept per store and series, and only
-# newer hours are queried. Keys include the store's file.
+# newer hours are queried. Entries carry their computing generation, while per-store range
+# watermarks reject snapshots/entries older than an invalidating write. Ingestion records the
+# watermark BEFORE COMMIT: no reader can reuse a stale hour in the commit-to-refresh gap.
 SETTLED_AFTER = timedelta(hours=1)
 _MAX_CACHED = 200_000
-_cache: dict[tuple[str, str, str, datetime], float | None] = {}
+_MAX_WATERMARKS = 4096
+_cache: dict[tuple[str, str, str, datetime], tuple[int, float | None]] = {}
+_watermarks: dict[str, list[tuple[datetime, int]]] = {}
+_watermarks_saturated = False
+_cache_lock = threading.Lock()
 
 
 def clear_cache() -> None:
-    _cache.clear()
+    global _watermarks_saturated
+    with _cache_lock:
+        _cache.clear()
+        _watermarks.clear()
+        _watermarks_saturated = False
 
 
-def forget_from(t: datetime) -> None:
-    """Discard settled values from an hour whose raw data failed or changed, in every store."""
-    for key in list(_cache):
-        if key[3] >= t:
-            _cache.pop(key, None)
+def _store_watermarks(store: str) -> list[tuple[datetime, int]] | None:
+    """Called under _cache_lock. Untracked stores bypass caching when the registry is full."""
+    global _watermarks_saturated
+    if store not in _watermarks:
+        if _watermarks_saturated or sum(map(len, _watermarks.values())) >= _MAX_WATERMARKS:
+            # Compaction may free slots later, but this store's invalidations were missed.
+            # Never admit an untracked store again until an explicit cache reset.
+            _watermarks_saturated = True
+            return None
+        _watermarks[store] = [(datetime.min, 0)]
+    return _watermarks[store]
+
+
+def _required_generation(store: str, hour: datetime) -> int | None:
+    marks = _store_watermarks(store)
+    return max(g for t, g in marks if t <= hour) if marks is not None else None
+
+
+def forget_from(
+    t: datetime, *, conn: duckdb.DuckDBPyConnection | None = None, generation: int | None = None
+) -> None:
+    """Evict changed hours; ingestion also records its upcoming revision before committing.
+
+    The legacy no-connection call evicts all stores after a load/failure. It must not erase
+    revision watermarks: old read transactions may still be running, even after eviction.
+    """
+    store = _store(conn) if conn is not None else None
+    with _cache_lock:
+        if store is not None and generation is not None:
+            marks = _store_watermarks(store)
+            if marks is not None:
+                # A newer invalidation of a wider range subsumes older marks in that range.
+                updated = [(a, g) for a, g in marks if not (a >= t and g <= generation)]
+                updated.append((t, generation))
+                if (
+                    sum(map(len, _watermarks.values())) - len(marks) + len(updated)
+                    > _MAX_WATERMARKS
+                ):
+                    # Compact to a conservative store-wide floor, never forget an old reader.
+                    updated = [(datetime.min, max(g for _, g in updated))]
+                    t = datetime.min
+                _watermarks[store] = updated
+        for key in list(_cache):
+            if (store is None or key[0] == store) and key[3] >= t:
+                _cache.pop(key, None)
 
 
 def _store(conn: duckdb.DuckDBPyConnection) -> str:
@@ -121,9 +173,9 @@ def _store(conn: duckdb.DuckDBPyConnection) -> str:
     return str(row[0]) if row else ""
 
 
-# One page refresh checks the same series several times at one as_of (the alarm, the Now chart,
-# the catalog's status) and no trades load meanwhile, so inside shared_reads() a query this
-# thread has already run on the store is answered from memory. Outside it every read is fresh.
+# One page refresh checks the same series several times at one as_of within a read transaction
+# (the alarm, the Now chart, the catalog's status). Inside shared_reads() a query this thread
+# has already run on that snapshot is answered from memory. Outside it every read is fresh.
 _shared: ContextVar[dict[tuple[Any, ...], list[tuple[Any, ...]]] | None] = ContextVar(
     "shared_reads", default=None
 )
@@ -159,24 +211,53 @@ def _hour_values(
 ) -> dict[datetime, float]:
     lo, hi = q.window
     key = (_store(conn), series.kpi, series.segment)
+    generation = evidence_generation(conn)
 
     def settled(h: datetime) -> bool:
         return h + HOUR + SETTLED_AFTER <= as_of and covered(h)
 
     hours = [lo + i * HOUR for i in range(int((hi - lo) / HOUR))]
-    first_missing = next((h for h in hours if not (settled(h) and (*key, h) in _cache)), hi)
-    out = {h: _cache[(*key, h)] for h in hours if h < first_missing}
+    with _cache_lock:
+
+        def reusable(h: datetime) -> bool:
+            required = _required_generation(key[0], h)
+            entry = _cache.get((*key, h))
+            return (
+                settled(h)
+                and required is not None
+                and entry is not None
+                and required <= entry[0] <= generation
+            )
+
+        first_missing = next((h for h in hours if not reusable(h)), hi)
+        out = {h: _cache[(*key, h)][1] for h in hours if h < first_missing}
     if first_missing < hi:
         fresh_q = q.model_copy(update={"window": (first_missing, hi)})
         fresh = {t: v for t, v in _rows(conn, compile_kpi(fresh_q).sql)}
-        if len(_cache) > _MAX_CACHED:
-            _cache.clear()
+        # Explicit read transactions keep this generation pinned. Autocommit callers may
+        # cross an ingestion commit between the generation read and SQL: do not cache that
+        # query under the earlier generation. Never hold the cache lock while querying SQL.
+        cacheable = evidence_generation(conn) == generation
         for h in hours:
             if h >= first_missing:
                 v = fresh.get(h)
                 out[h] = None if v is None else float(v)
-                if settled(h):
-                    _cache[(*key, h)] = out[h]
+        if cacheable:
+            with _cache_lock:
+                for h in hours:
+                    required = _required_generation(key[0], h)
+                    if (
+                        h >= first_missing
+                        and settled(h)
+                        and required is not None
+                        and generation >= required
+                    ):
+                        entry = _cache.get((*key, h))
+                        if entry is not None and entry[0] > generation:
+                            continue  # an older snapshot must not overwrite a newer value
+                        if len(_cache) >= _MAX_CACHED:
+                            _cache.clear()  # keep the watermarks through value-cache eviction
+                        _cache[(*key, h)] = (generation, out[h])
     return {h: v for h, v in out.items() if v is not None}
 
 

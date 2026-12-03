@@ -27,6 +27,7 @@ import yaml
 
 from gridcase.config import ONTOLOGY_DIR
 from gridcase.market_alarm import forget_from
+from gridcase.store.db import write_evidence
 
 log = logging.getLogger("gridcase")
 
@@ -76,7 +77,9 @@ def _load_file(
         [str(path)],
     )
     before = conn.execute("SELECT count(*) FROM trades").fetchone()
-    conn.execute(
+    span = conn.execute("SELECT min(ts), max(ts) FROM staged").fetchone()
+    write_evidence(
+        conn,
         """
         INSERT INTO trades
         SELECT trade_id, ts, wallet, side, size, price, usd, asset, condition_id, market_slug,
@@ -86,10 +89,10 @@ def _load_file(
           AND trade_id NOT IN (
               SELECT t.trade_id FROM trades t
               WHERE t.ts BETWEEN (SELECT min(ts) FROM staged) AND (SELECT max(ts) FROM staged))
-        """
+        """,
+        invalidate_from=span[0] if span else None,
     )
     after = conn.execute("SELECT count(*) FROM trades").fetchone()
-    span = conn.execute("SELECT min(ts), max(ts) FROM staged").fetchone()
     conn.execute("DROP TABLE staged")
     new = int(after[0] if after else 0) - int(before[0] if before else 0)
     return new, (span if span and span[0] is not None else None)
@@ -111,20 +114,21 @@ def _load_gaps(conn: duckdb.DuckDBPyConnection, path: Path, filled_path: Path) -
     """Record the collector's gaps, except those later filled from the feed's history
     (gaps_filled.jsonl), which are removed if already recorded."""
     filled = {_span(g) for g in _gap_lines(filled_path)}
-    for lo, hi in filled:
-        conn.execute("DELETE FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi])
+    existing = set(conn.execute("SELECT gap_from, gap_to FROM collector_gaps").fetchall())
+    for lo, hi in filled & existing:
+        write_evidence(
+            conn, "DELETE FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi]
+        )
     added = 0
     for g in _gap_lines(path):
         lo, hi = _span(g)
         if (lo, hi) in filled:
             continue
-        exists = conn.execute(
-            "SELECT count(*) FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi]
-        ).fetchone()
-        if exists and exists[0]:
+        if (lo, hi) in existing:
             continue
         detected = _naive_utc(g["detected_at"]) if g.get("detected_at") else None
-        conn.execute("INSERT INTO collector_gaps VALUES (?, ?, ?)", [lo, hi, detected])
+        write_evidence(conn, "INSERT INTO collector_gaps VALUES (?, ?, ?)", [lo, hi, detected])
+        existing.add((lo, hi))
         added += 1
     return added
 
@@ -185,7 +189,7 @@ def load_raw(
     ).fetchone()
     if mark is not None and (last is None or last[0] != mark):
         loaded_at = now or datetime.now(UTC).replace(tzinfo=None)
-        conn.execute("INSERT INTO collector_marks VALUES (?, ?)", [mark, loaded_at])
+        write_evidence(conn, "INSERT INTO collector_marks VALUES (?, ?)", [mark, loaded_at])
     return LoadResult(files, new, gaps, span, failed_from)
 
 
@@ -220,7 +224,9 @@ def _enrich(
     `markets`. Returns markets added, and whether a lookup failed and left some for later."""
     todo = conn.execute(
         f"""
-        SELECT t.condition_id, any_value(t.event_slug), any_value(t.title)
+        SELECT t.condition_id, any_value(t.event_slug), any_value(t.title),
+               (SELECT min(history.ts) FROM trades history
+                WHERE history.condition_id = t.condition_id)
         FROM trades t LEFT JOIN markets m USING (condition_id)
         WHERE m.condition_id IS NULL{" AND t.ts BETWEEN ? AND ?" if span else ""}
         GROUP BY 1 ORDER BY 1
@@ -235,7 +241,7 @@ def _enrich(
         found: dict[str, Any] = {}
         try:
             for closed in ("false", "true"):  # the API returns open markets unless asked
-                missing = [c for c, _, _ in batch if c not in found]
+                missing = [c for c, _, _, _ in batch if c not in found]
                 if not missing:
                     break
                 resp = client.get(
@@ -250,7 +256,7 @@ def _enrich(
             failed = True
             continue
         event_of: dict[str, str | None] = {}
-        for cid, trade_event, _ in batch:
+        for cid, trade_event, _, _ in batch:
             events = (found.get(cid) or {}).get("events") or []
             event_of[cid] = (events[0].get("slug") if events else None) or trade_event
         slugs = sorted({s for s in event_of.values() if s})
@@ -268,15 +274,17 @@ def _enrich(
             log.warning("event lookup failed: %s", err)
             failed = True
             continue
-        for cid, _, trade_title in batch:
+        for cid, _, trade_title, first_trade in batch:
             m = found.get(cid) or {}
             slug = event_of[cid]
             event_title, tags = tags_of.get(slug or "", ("", []))
             question = m.get("question") or trade_title or ""
             category = categorize(tags, f"{event_title} {question}")
-            conn.execute(
+            write_evidence(
+                conn,
                 "INSERT OR REPLACE INTO markets VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [cid, question, slug, event_title, category, "|".join(tags), now],
+                invalidate_from=first_trade,
             )
             added += 1
     return added, failed

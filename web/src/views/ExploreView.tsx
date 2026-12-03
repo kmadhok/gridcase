@@ -1,6 +1,6 @@
 import { bandSegments } from "../chart";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type CaseFull, type CatalogResponse, type SeriesView } from "../api";
+import { api, ApiError, type CaseFull, type CatalogResponse, type SeriesView } from "../api";
 import { HypothesisName, Panel, TierBadge } from "../components";
 import {
   RANGES, SLICE_DIMS, describeHour, filterList, flaggedHours, judged, parseState, segmentOf, stateToQuery, suggestLine,
@@ -64,7 +64,7 @@ export function ExploreView({ query = "", pollMs = 1500 }: { query?: string; pol
         setChart(v);
         setError(null);
       })
-      .catch((e) => live && setError(e instanceof Error && /429/.test(e.message) ? "Too many chart requests; please wait a few minutes." : "Couldn't load this chart just now."));
+      .catch((e) => live && setError(e instanceof ApiError && e.status === 429 ? "Too many chart requests; please wait a few minutes." : "Couldn't load this chart just now."));
     return () => { live = false; };
   }, [state.kpi, segment, state.hours]);
 

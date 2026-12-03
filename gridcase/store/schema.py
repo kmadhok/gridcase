@@ -100,6 +100,14 @@ DDL = [
 # (transactionHash, asset, side, size, price); ts is when it traded, collected_at when our
 # collector saw it (what trades_as_of filters on, so a replay never sees later knowledge).
 POLYMARKET_DDL = [
+    # Advances atomically with each evidence-table mutation, independent of collection times.
+    """
+    CREATE TABLE IF NOT EXISTS evidence_generation (
+        singleton BOOLEAN PRIMARY KEY CHECK (singleton),
+        generation BIGINT NOT NULL
+    )
+    """,
+    "INSERT INTO evidence_generation VALUES (true, 0) ON CONFLICT DO NOTHING",
     """
     CREATE TABLE IF NOT EXISTS trades (
         trade_id      VARCHAR NOT NULL,

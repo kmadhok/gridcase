@@ -339,7 +339,7 @@ def test_trade_loaded_by_another_cursor_mid_catalog_is_not_cached_under_old_inpu
         module, "check_series", Mock(return_value=Mock(output={"status": "normal"}))
     )
     writer = db.cursor()
-    fired = []
+    fired: list[int] = []
 
     def racing_run_kpi(conn: duckdb.DuckDBPyConnection, q: Any) -> Any:
         if not fired:

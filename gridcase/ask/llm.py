@@ -203,7 +203,7 @@ class AnthropicAsker:
         for turn in range(self.max_checks + 2):
             final = not checks_enabled or checks >= self.max_checks or turn == self.max_checks + 1
             try:
-                resp = self.client.messages.create(  # type: ignore[call-overload]
+                resp = self.client.messages.create(
                     model=self.model,
                     max_tokens=4000,
                     system=ASK_SYSTEM,
