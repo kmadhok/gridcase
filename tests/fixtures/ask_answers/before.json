@@ -1,0 +1,908 @@
+{
+  "rows": [
+    {
+      "question": "How does overall volume compare with its usual level?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume right now is about 1.7 times its usual level, at roughly $6,231 versus a usual level of about $3,597.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Looking at the last few hours as a whole, volume came in around $37,386 versus an expected $21,754, which is also about 1.7 times normal.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is driving almost all of this increase: Sports volume is about 3.3 times its usual level, while Crypto and Politics are both running close to normal.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14790,
+            "output_tokens": 300,
+            "cost_usd": 0.03258,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "What's moving the most right now and why?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume is the biggest mover right now: it's running at about 1.7 times its usual level for this time of day.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is driving almost all of that extra volume, running at roughly 3.3 times its usual level while Politics and Crypto are flat to slightly down.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "One market or event is unusually dominant right now, accounting for about 54% of all volume versus a usual level near 17%.",
+                "receipt_ids": [
+                  "157817ea"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Active traders and new traders are also well above usual, with active traders near 1.8 times and new traders far above their normal count, so the extra volume is coming with more people trading, not just bigger trades.",
+                "receipt_ids": [
+                  "f76ffcb4",
+                  "9c60f6fd"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "Average trade size is up too, about 1.3 times usual, so part of the jump in volume also comes from somewhat larger trades, not just more of them.",
+                "receipt_ids": [
+                  "72ae0e63"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14787,
+            "output_tokens": 468,
+            "cost_usd": 0.034254,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "Is sports volume unusual compared with its normal level?",
+      "attempts": [
+        {
+          "answer": null,
+          "usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": []
+    },
+    {
+      "question": "Which category has the most trading volume today?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "So far today, Sports has the most trading volume, with about $32,826 traded compared to Crypto and Politics at about $15,960 each.",
+                "receipt_ids": [
+                  "8c707e35"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is also the category driving today's overall jump in volume, accounting for all of the increase above the usual level.",
+                "receipt_ids": [
+                  "8c707e35"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 30083,
+            "output_tokens": 402,
+            "cost_usd": 0.064186,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "8c707e35dfa6220899cf580e",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T00:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 13986.0,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.13728,
+            "top_change": 15906.0,
+            "second_share": -0.06864,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 32826.0,
+                "expected": 16920.0,
+                "change": 15906.0,
+                "share_of_change": 1.13728
+              },
+              {
+                "segment": "Crypto",
+                "now": 15960.0,
+                "expected": 16920.0,
+                "change": -960.0,
+                "share_of_change": -0.06864
+              },
+              {
+                "segment": "Politics",
+                "now": 15960.0,
+                "expected": 16920.0,
+                "change": -960.0,
+                "share_of_change": -0.06864
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.13728,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "Are there more new traders than usual?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Yes, new traders are much higher than usual: 18 new wallets showed up in this period versus about 0 in the same hours on previous days.",
+                "receipt_ids": [
+                  "9c60f6fd"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "The broader summary view shows the same thing, with new traders running about six times their usual level.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14787,
+            "output_tokens": 200,
+            "cost_usd": 0.031574,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "How many times its usual level is Sports volume?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Sports trading volume is currently about 3.3 times its usual level for this time of day.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "In dollar terms, Sports volume is now about 23,706 dollars compared with an expected 7,251 dollars for these hours.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9556,
+            "output_tokens": 195,
+            "cost_usd": 0.021062,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "What percentage of trading volume is in Sports?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Right now Sports accounts for about 63% of all trading volume (about $3,951 of $6,231) over the last few hours.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports",
+                  "volume_usd"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "That is well above Sports' usual share, since Sports volume is running at about 3.3 times its normal level for this time of day while overall volume is only about 1.7 times normal.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports",
+                  "51246d78"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "One event or market is driving most of this: the top market's share of all volume is about 54%, far above its usual level of about 17%, close to three times normal.",
+                "receipt_ids": [
+                  "157817ea"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9557,
+            "output_tokens": 318,
+            "cost_usd": 0.022294,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "How much did overall trading volume change in percent?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume over the last few hours was about 72% higher than its usual level for this time of day.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "In dollar terms, volume came in at about $37,386 versus a usual level of about $21,754 for the same hours on previous days.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9556,
+            "output_tokens": 190,
+            "cost_usd": 0.021012,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    }
+  ]
+}

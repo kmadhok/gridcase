@@ -1,0 +1,226 @@
+{
+  "rows": [
+    {
+      "question": "Is sports volume unusual compared with its normal level?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Yes, Sports trading volume is unusual right now: it is about 3.3 times its usual level for this time of day.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports volume came in at about 3,951 dollars versus a usual level of about 1,199 dollars for this period.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports alone accounts for essentially all of the overall jump in trading volume, while Crypto and Politics were flat to slightly down.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14793,
+            "output_tokens": 285,
+            "cost_usd": 0.032436,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    },
+    {
+      "question": "By what percent is Sports volume above its usual level?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Sports trading volume is currently about 3951 dollars, compared with its usual level of about 1199 dollars for this time of day, which is roughly 3.3 times normal.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "That means Sports volume is running about 230% above its usual level.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9558,
+            "output_tokens": 208,
+            "cost_usd": 0.021196,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": []
+    },
+    {
+      "question": "What share of the six-hour total trading volume belongs to Sports?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Over the six-hour window, Sports trading volume was about $23,706 out of roughly $37,386 total across the three active categories (Sports, Crypto, Politics), which works out to about 63% of that total.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "Sports volume was also far above its usual level for these hours, running at about 3.3 times what is typical, and it accounted for all of the overall increase in volume while Crypto and Politics were essentially flat to slightly down.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9563,
+            "output_tokens": 261,
+            "cost_usd": 0.021736,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ]
+    }
+  ]
+}

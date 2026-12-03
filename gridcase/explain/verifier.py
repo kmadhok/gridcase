@@ -115,21 +115,32 @@ def verify(
     conclusion: Conclusion,
     receipts: dict[str, Receipt],
     drop_uncited_numbers: bool = False,
+    *,
+    rejection_counts: dict[str, int] | None = None,
 ) -> tuple[Conclusion, list[str]]:
     """drop_uncited_numbers: an uncited sentence that states a figure is dropped instead of
-    kept as inferred (the question box: interpretation may explain, not assert numbers)."""
+    kept as inferred (the question box: interpretation may explain, not assert numbers).
+    rejection_counts collects fixed codes for privacy-safe logging, independently of the
+    detailed feedback returned to callers. No model text or citation ids enter these counts.
+    """
     kept: list[Claim] = []
     dropped: list[str] = []
+
+    def reject(code: str, detail: str) -> None:
+        dropped.append(detail)
+        if rejection_counts is not None:
+            rejection_counts[code] = rejection_counts.get(code, 0) + 1
+
     for c in conclusion.claims:
         if not c.receipt_ids:
             if drop_uncited_numbers and numbers_in(c.text):
-                dropped.append(f"{c.text[:60]}: states a number without evidence")
+                reject("uncited_number", f"{c.text[:60]}: states a number without evidence")
                 continue
             kept.append(c.model_copy(update={"tier": "inferred"}))
             continue
         missing = [rid for rid in c.receipt_ids if rid not in receipts]
         if missing:
-            dropped.append(f"{c.text[:60]}: unknown receipt {missing[0]}")
+            reject("unknown_receipt", f"{c.text[:60]}: unknown receipt {missing[0]}")
             continue
         values: list[float] = []
         for rid in c.receipt_ids:
@@ -143,7 +154,9 @@ def verify(
         text = _without_labels(c.text, labels)
         bad = [n for n, slack in number_tokens(text) if not _matches(n, values, slack)]
         if bad:
-            dropped.append(f"{c.text[:60]}: number {_fmt(bad[0])} not in cited receipts")
+            reject(
+                "unsupported_number", f"{c.text[:60]}: number {_fmt(bad[0])} not in cited receipts"
+            )
             continue
         kept.append(c)
     return conclusion.model_copy(update={"claims": kept}), dropped

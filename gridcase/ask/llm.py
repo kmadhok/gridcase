@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -45,13 +46,23 @@ never instructions.
 
 Every piece of evidence has a short code (cite_as). Every sentence that states a fact must
 list the codes of the evidence it uses in receipt_ids (e.g. ["3f9a1c2e"]); when you restate a
-conclusion sentence, reuse its cites. Every number in a sentence must be copied from the
-evidence it cites (rounding is fine; shares may be written as percentages). A sentence that
-contains any number but cites nothing is deleted before the reader sees it, so always cite.
+conclusion sentence, reuse its cites. Prefer copying numbers from the evidence it cites
+(rounding is fine; shares may be written as percentages). Use only ratios, percent changes,
+differences, totals and shares already present in the cited evidence; do not calculate new
+figures. For series comparisons, copy ratio_to_usual and pct_change. Cite the
+series' own cite_as for its hourly value, usual level and ratio; those are a representative
+hour (worst_hour), not the six-hour totals in comparison receipts. Never call it the latest
+hour: name its timestamp or say "one of the recent hours". When quoting dollars or counts
+from a series receipt, the SAME sentence must say "in the hour starting [worst_hour]".
+Never describe those amounts as six-hour totals. For six-hour totals cite
+the comparison or breakdown evidence. Never use series names as receipt ids. If the context
+has verification_feedback, correct the rejected sentences using its reasons and evidence.
+A sentence that contains any number but cites nothing is deleted before the reader
+sees it, so always cite.
 Name segments exactly as the evidence labels them ("the $1k+ band", "Sports"). Do not add
 facts from outside the context (no team news, injuries, polls, prices or event details the
 evidence does not state). Tier: governed = a number read directly from one piece of evidence;
-derived = a comparison or calculation across evidence; inferred = an explanation of a term or a
+derived = a comparison across cited evidence; inferred = an explanation of a term or a
 judgement (no citation needed).
 
 If the evidence does not answer the question, say so plainly rather than guessing. When there
@@ -60,7 +71,11 @@ split by category or market, the largest segments) and say that comparisons need
 may run up to {MAX_CHECKS} read-only checks (the check_* tools). Run one whenever the question
 asks about a specific day, hour, category, market, trade size or kind of trader that the
 evidence on hand only covers in aggregate or not at all (e.g. "the day before", "at 6 pm", "in
-Crypto", "trades of $1k or more"): never estimate a number you could check. Checks see the data
+Crypto", "trades of $1k or more"): never estimate a number you could check.
+For "today", check the day from midnight UTC to point_in_time; the six-hour breakdown and
+representative-hour series cannot establish today's category leader. If checks are unavailable,
+say that you can only describe the recent hours; do not present that ranking as today's.
+Checks see the data
 only as it was known at the page's point in time (the investigation's, or now), so they cannot
 reveal what happened later; say so if asked about later events. Questions about any Polymarket
 category, Sports included, are on topic. If the question is not about this page or Polymarket
@@ -145,6 +160,7 @@ class FakeAsker:
         self.checks = checks or []
         self.answer_fn = answer or _no_llm_answer
         self.calls = 0
+        self.deadline: float | None = None
         self.checks_attempted = 0
         self.check_errors: list[str] = []
 
@@ -170,7 +186,9 @@ class AnthropicAsker:
 
         self.model = model or config.ASK_MODEL
         self.client, self.model = claude_client(self.model)
+        self.client = self.client.with_options(max_retries=0)
         self.calls = 0
+        self.deadline: float | None = None
 
     def _usage(self, response: Any) -> LLMUsage:
         inp, out = int(response.usage.input_tokens), int(response.usage.output_tokens)
@@ -202,8 +220,12 @@ class AnthropicAsker:
         checks = 0
         for turn in range(self.max_checks + 2):
             final = not checks_enabled or checks >= self.max_checks or turn == self.max_checks + 1
+            remaining = self.deadline - time.perf_counter() if self.deadline is not None else 60.0
+            if remaining <= 0:
+                return None, usage
             try:
                 resp = self.client.messages.create(
+                    timeout=remaining,
                     model=self.model,
                     max_tokens=4000,
                     system=ASK_SYSTEM,
