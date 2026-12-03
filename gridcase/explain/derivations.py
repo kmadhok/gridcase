@@ -1,7 +1,7 @@
 """Bounded arithmetic for ask-box prose only (not investigation explanations).
 
 Operands come exclusively from cited outputs: now/expected or value/expected in
-one object, or one numeric column (now, expected, value) in sibling rows. Never mix
+one object; sibling columns (now, expected, value) supply only totals and shares. Never mix
 operands across receipts: series, filters and representative hours can differ. Metadata,
 booleans, effect sizes, arbitrary subsets and chained calculations are excluded.
 Ratios require 'times'/'x'; percentages allow relative change or a share of the
@@ -37,8 +37,9 @@ def _groups(obj: Any) -> Iterator[tuple[list[float], bool]]:
             a, b = obj.get(current), obj.get("expected")
             if _number(a) and _number(b):
                 yield [float(a), float(b)], False
-        for value in obj.values():
-            yield from _groups(value)
+        for key, value in obj.items():
+            if key not in {"limits", "filters", "window", "metadata"}:
+                yield from _groups(value)
     elif isinstance(obj, list):
         if 1 < len(obj) <= MAX_OPERANDS and all(isinstance(row, dict) for row in obj):
             for key in MEASURES:
@@ -61,6 +62,8 @@ def candidates(receipts: list[Receipt], kind: str, text: str) -> Iterator[float]
                 yield from (100 * v / total for v in values)
             if kind == "number" and TOTAL.search(text):
                 yield total
+            # A different segment is never this segment's usual level.
+            continue
         if kind == "number" and not DIFFERENCE.search(text):
             continue
         for i, a in enumerate(values):

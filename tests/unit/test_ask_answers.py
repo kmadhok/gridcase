@@ -401,3 +401,38 @@ def test_unicode_times_multiplier_uses_ratio_arithmetic() -> None:
     assert (
         len(check("Volume is 2.4× usual.", [rec({"now": 8732, "expected": 3700})])[0].claims) == 1
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sports volume was 3.5 times its usual level.",
+        "Sports volume was $16,866 higher than usual.",
+    ],
+)
+def test_sibling_segments_cannot_be_used_as_each_others_baseline(text: str) -> None:
+    r = rec(
+        {
+            "segments": [
+                {"segment": "Sports", "now": 23706, "expected": 7251.4},
+                {"segment": "Crypto", "now": 6840, "expected": 7251.4},
+            ]
+        }
+    )
+    assert check(text, [r])[1]
+
+
+def test_limit_metadata_never_supplies_a_derived_column_total() -> None:
+    assert check(
+        "Combined total volume was $250.",
+        [
+            rec(
+                {
+                    "limits": [
+                        {"value": 50},
+                        {"value": 200},
+                    ]
+                }
+            )
+        ],
+    )[1]
