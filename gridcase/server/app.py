@@ -36,7 +36,14 @@ from starlette.routing import Route
 
 from gridcase import config
 from gridcase.ask.context import case_context, now_context
-from gridcase.ask.engine import Asker, AskTimings, answer_question, case_checker, checker_at
+from gridcase.ask.engine import (
+    QUESTION_TIMEOUT_S,
+    Asker,
+    AskTimings,
+    answer_question,
+    case_checker,
+    checker_at,
+)
 from gridcase.ask.llm import default_asker_factory
 from gridcase.ask.openrouter import ChatModel, default_chat_factory
 from gridcase.catalog import catalog
@@ -713,6 +720,7 @@ def create_app(
                     receipts=receipts,
                     run_check=case_checker(c, case),
                     timings=timings,
+                    deadline=start + QUESTION_TIMEOUT_S,
                 )
             else:
                 limiter.admit(visitor(request))
@@ -738,6 +746,7 @@ def create_app(
                     receipts=receipts,
                     run_check=checker_at(c, at) if checks_enabled else None,
                     timings=timings,
+                    deadline=start + QUESTION_TIMEOUT_S,
                 )
         finally:
             c.close()
@@ -756,7 +765,10 @@ def create_app(
                 (time.perf_counter() - start) * 1000,
             )
         limiter.charge(res.usage.cost_usd)
+        pool = {**receipts, **{r.receipt_id: r for r in res.new_receipts}}
+        cited = dict.fromkeys(rid for claim in res.sentences for rid in claim.receipt_ids)
         return {
+            "cited_receipts": [pool[rid].model_dump(mode="json") for rid in cited],
             "sentences": [cl.model_dump() for cl in res.sentences],
             "refused": res.refused,
             "new_receipts": [r.model_dump(mode="json") for r in res.new_receipts],

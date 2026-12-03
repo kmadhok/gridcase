@@ -85,3 +85,25 @@ it("shows a friendly message when the public proxy returns HTML", async () => {
   await userEvent.type(screen.getByRole("textbox"), "Try again");
   expect(screen.getByRole("button", { name: /^ask$/i })).toBeEnabled();
 });
+
+it("explains when all answer sentences failed verification", async () => {
+  mockFetch(200, { sentences: [], refused: false, new_receipts: [], dropped: 2, cost_usd: 0.02 });
+  render(<AskPanel target={{ page: "now" }} receipts={{}} />);
+  await userEvent.type(screen.getByRole("textbox"), "Volume?");
+  await userEvent.click(screen.getByRole("button", { name: /^ask$/i }));
+  await screen.findByText("I couldn't back that answer with the numbers here. Try asking about a specific series.");
+  expect(screen.queryByText("The evidence here doesn't answer that.")).not.toBeInTheDocument();
+});
+
+it("shows cited snapshot evidence without calling it an extra check", async () => {
+  mockFetch(200, {
+    sentences: [{ text: "Sports accounts for 80% of the change.", receipt_ids: ["new1"], tier: "governed" }],
+    refused: false, new_receipts: [], cited_receipts: [RECEIPT], dropped: 0, cost_usd: 0.01,
+  });
+  render(<AskPanel target={{ page: "now" }} receipts={{}} />);
+  await userEvent.type(screen.getByRole("textbox"), "Sports?");
+  await userEvent.click(screen.getByRole("button", { name: /^ask$/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /show evidence/i }));
+  expect(screen.getByTestId("receipt")).toHaveTextContent("Which category drove it?");
+  expect(screen.queryByText(/Ran .* extra check/)).not.toBeInTheDocument();
+});

@@ -1,0 +1,4524 @@
+{
+  "context": {
+    "page": "now",
+    "point_in_time": "2026-10-10T14:20:00",
+    "window": [
+      "2026-10-10T08:00:00",
+      "2026-10-10T14:00:00"
+    ],
+    "kpis": {
+      "volume_usd": {
+        "label": "Trading volume",
+        "description": "One-sided (taker) cash-flow volume in dollars (shares \u00d7 price), summed over trades; not notional volume (contracts traded)."
+      },
+      "trades": {
+        "label": "Trades",
+        "description": "Number of trades (fills)."
+      },
+      "active_traders": {
+        "label": "Active traders",
+        "description": "Distinct wallets that traded in the period (users, active users; DAU for a day, MAU for a month). A monthly figure counts distinct wallets over the whole month, not an average of daily counts. Average DAU means averaging the daily active_traders counts."
+      },
+      "new_traders": {
+        "label": "New traders",
+        "description": "Distinct wallets (new traders or new users) whose first trade in our record was that day; new to our record, not necessarily new to the platform."
+      },
+      "markets_traded": {
+        "label": "Markets traded",
+        "description": "Distinct markets with at least one trade."
+      },
+      "new_markets": {
+        "label": "New markets",
+        "description": "Markets whose first trade in our record happened in that period."
+      },
+      "whale_volume": {
+        "label": "Whale volume",
+        "description": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in trades of $1,000 or more."
+      },
+      "sure_thing_volume": {
+        "label": "Sure-thing volume",
+        "description": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) on outcomes priced above 95 cents."
+      },
+      "buy_volume": {
+        "label": "Buy volume",
+        "description": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) spent buying shares."
+      },
+      "recurring_volume": {
+        "label": "Recurring-market volume",
+        "description": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in recurring short markets such as 5-minute crypto Up or Down."
+      },
+      "longshot_trades": {
+        "label": "Long-shot trades",
+        "description": "Trades on outcomes priced < 10\u00a2, stricter than the Odds dimension's longshot band (< 20\u00a2)."
+      },
+      "avg_trade_usd": {
+        "label": "Average trade size",
+        "description": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) divided by trades."
+      },
+      "returning_share": {
+        "label": "Returning-trader share",
+        "description": "Share of active traders who had traded on an earlier day."
+      },
+      "trades_per_trader": {
+        "label": "Trades per trader",
+        "description": "Trades divided by active traders."
+      },
+      "whale_share": {
+        "label": "Whale share of volume",
+        "description": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) from trades of $1,000 or more."
+      },
+      "sure_thing_share": {
+        "label": "Sure-thing share",
+        "description": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) on outcomes priced above 95 cents (near-certain)."
+      },
+      "buy_share": {
+        "label": "Buy share",
+        "description": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) that bought shares rather than sold them."
+      },
+      "longshot_share": {
+        "label": "Long-shot share",
+        "description": "Share of trades on outcomes priced < 10\u00a2 (lottery tickets), stricter than the Odds dimension's longshot band (< 20\u00a2)."
+      },
+      "recurring_share": {
+        "label": "Recurring-market share",
+        "description": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in recurring short markets (5-minute crypto Up or Down)."
+      },
+      "volume_share": {
+        "label": "Share of volume",
+        "description": "The slice's share of all one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded), for example Sports' share."
+      },
+      "odds_flips": {
+        "label": "Odds flips",
+        "description": "Outcomes whose price crossed 50 cents within the period (from under 45 to over 55 cents, at least 5 trades): the favourite changed. Recurring 5-minute markets are left out."
+      },
+      "whale_count": {
+        "label": "Whale wallets",
+        "description": "Wallets with $10,000 or more in one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in the period."
+      },
+      "top_market_share": {
+        "label": "Top market's share",
+        "description": "The biggest event-title group's share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded); high means one event dominates."
+      },
+      "opening_price": {
+        "label": "Opening price",
+        "description": "An outcome's first price in the period (event markets, 20 or more trades)."
+      },
+      "closing_price": {
+        "label": "Closing price",
+        "description": "An outcome's last price in the period (event markets, 20 or more trades)."
+      }
+    },
+    "series": [
+      {
+        "series": "volume_usd",
+        "kpi": "Trading volume",
+        "segment": "all",
+        "status": "alarm",
+        "times_usual": 1.732278,
+        "value": 6231.0,
+        "usual": 3596.998332
+      },
+      {
+        "series": "active_traders",
+        "kpi": "Active traders",
+        "segment": "all",
+        "status": "alarm",
+        "times_usual": 1.777778,
+        "value": 16.0,
+        "usual": 9.0
+      },
+      {
+        "series": "new_traders",
+        "kpi": "New traders",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": 5.921479,
+        "value": 3.0,
+        "usual": 0.50663
+      },
+      {
+        "series": "avg_trade_usd",
+        "kpi": "Average trade size",
+        "segment": "all",
+        "status": "alarm",
+        "times_usual": 1.341111,
+        "value": 201.0,
+        "usual": 149.875726
+      },
+      {
+        "series": "returning_share",
+        "kpi": "Returning-trader share",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": 0.953804,
+        "value": 0.8125,
+        "usual": 0.851852
+      },
+      {
+        "series": "markets_traded",
+        "kpi": "Markets traded",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": 1.0,
+        "value": 6.0,
+        "usual": 6.0
+      },
+      {
+        "series": "whale_share",
+        "kpi": "Whale share of volume",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "sure_thing_share",
+        "kpi": "Sure-thing share",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "odds_flips",
+        "kpi": "Odds flips",
+        "segment": "all",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "top_market_share",
+        "kpi": "Top market's share",
+        "segment": "all",
+        "status": "alarm",
+        "times_usual": 3.255657,
+        "value": 0.54261,
+        "usual": 0.166667
+      },
+      {
+        "series": "volume_usd \u00b7 category=Sports",
+        "kpi": "Trading volume",
+        "segment": "category=Sports",
+        "status": "alarm",
+        "times_usual": 3.295246,
+        "value": 3951.0,
+        "usual": 1199.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Politics",
+        "kpi": "Trading volume",
+        "segment": "category=Politics",
+        "status": "normal",
+        "times_usual": 0.950792,
+        "value": 1140.0,
+        "usual": 1199.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Crypto",
+        "kpi": "Trading volume",
+        "segment": "category=Crypto",
+        "status": "normal",
+        "times_usual": 0.950792,
+        "value": 1140.0,
+        "usual": 1199.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Culture",
+        "kpi": "Trading volume",
+        "segment": "category=Culture",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Economy & Finance",
+        "kpi": "Trading volume",
+        "segment": "category=Economy & Finance",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Tech & Science",
+        "kpi": "Trading volume",
+        "segment": "category=Tech & Science",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Weather",
+        "kpi": "Trading volume",
+        "segment": "category=Weather",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      },
+      {
+        "series": "volume_usd \u00b7 category=Other",
+        "kpi": "Trading volume",
+        "segment": "category=Other",
+        "status": "normal",
+        "times_usual": null,
+        "value": 0.0,
+        "usual": 0.0
+      }
+    ],
+    "recent_investigations": [],
+    "evidence": [
+      {
+        "cite_as": "51246d78",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "volume_usd",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "volume_usd",
+          "filters": {},
+          "now": 37386.0,
+          "expected": 21754.285714,
+          "change": 15631.714286,
+          "abs_change": 15631.714286,
+          "ratio": 1.718558,
+          "pct_change": 71.855792,
+          "direction": "up",
+          "typical_spread": 899.632578,
+          "baseline_days_used": 7,
+          "lowest_past": 20520.0,
+          "highest_past": 22680.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "f76ffcb4",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "active_traders",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "active_traders",
+          "filters": {},
+          "now": 36.0,
+          "expected": 14.0,
+          "change": 22.0,
+          "abs_change": 22.0,
+          "ratio": 2.571429,
+          "pct_change": 157.142857,
+          "direction": "up",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 14.0,
+          "highest_past": 14.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "9c60f6fd",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "new_traders",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "new_traders",
+          "filters": {},
+          "now": 18.0,
+          "expected": 0.0,
+          "change": 18.0,
+          "abs_change": 18.0,
+          "ratio": null,
+          "pct_change": null,
+          "direction": "up",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 0.0,
+          "highest_past": 0.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "72ae0e63",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "avg_trade_usd",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "avg_trade_usd",
+          "filters": {},
+          "now": 201.0,
+          "expected": 151.071429,
+          "change": 49.928571,
+          "abs_change": 49.928571,
+          "ratio": 1.330496,
+          "pct_change": 33.049645,
+          "direction": "up",
+          "typical_spread": 6.247448,
+          "baseline_days_used": 7,
+          "lowest_past": 142.5,
+          "highest_past": 157.5,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "fb3a476e",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "returning_share",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "returning_share",
+          "filters": {},
+          "now": 0.5,
+          "expected": 1.0,
+          "change": -0.5,
+          "abs_change": 0.5,
+          "ratio": 0.5,
+          "pct_change": -50.0,
+          "direction": "down",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 1.0,
+          "highest_past": 1.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "7072ce1c",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "markets_traded",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "markets_traded",
+          "filters": {},
+          "now": 6.0,
+          "expected": 6.0,
+          "change": 0.0,
+          "abs_change": 0.0,
+          "ratio": 1.0,
+          "pct_change": 0.0,
+          "direction": "flat",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 6.0,
+          "highest_past": 6.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "bfc842e3",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "whale_share",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "whale_share",
+          "filters": {},
+          "now": 0.0,
+          "expected": 0.0,
+          "change": 0.0,
+          "abs_change": 0.0,
+          "ratio": null,
+          "pct_change": null,
+          "direction": "flat",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 0.0,
+          "highest_past": 0.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "8b2dfcb5",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "sure_thing_share",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "sure_thing_share",
+          "filters": {},
+          "now": 0.0,
+          "expected": 0.0,
+          "change": 0.0,
+          "abs_change": 0.0,
+          "ratio": null,
+          "pct_change": null,
+          "direction": "flat",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 0.0,
+          "highest_past": 0.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "965d046c",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "odds_flips",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "odds_flips",
+          "filters": {},
+          "now": 0.0,
+          "expected": 0.0,
+          "change": 0.0,
+          "abs_change": 0.0,
+          "ratio": null,
+          "pct_change": null,
+          "direction": "flat",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 0.0,
+          "highest_past": 0.0,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "157817ea",
+        "check": "How big was the change? The KPI over these hours vs the same hours on previous days.",
+        "tool": "kpi.compare",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "top_market_share",
+          "limits": [],
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "top_market_share",
+          "filters": {},
+          "now": 0.54261,
+          "expected": 0.166667,
+          "change": 0.375943,
+          "abs_change": 0.375943,
+          "ratio": 3.255657,
+          "pct_change": 225.56572,
+          "direction": "up",
+          "typical_spread": 0.0,
+          "baseline_days_used": 7,
+          "lowest_past": 0.166667,
+          "highest_past": 0.166667,
+          "insufficient": false
+        }
+      },
+      {
+        "cite_as": "b1a4fc61",
+        "check": "Which category drove it? The change broken down by category.",
+        "tool": "by.category",
+        "inputs": {
+          "baseline_days": 7,
+          "filters": {},
+          "kpi": "volume_usd",
+          "limits": [],
+          "top_n": 5,
+          "window": [
+            "2026-10-10T08:00:00",
+            "2026-10-10T14:00:00"
+          ]
+        },
+        "output": {
+          "kpi": "volume_usd",
+          "dimension": "category",
+          "filters": {},
+          "total_change": 15631.714286,
+          "direction": "up",
+          "top_segment": "Sports",
+          "top_share": 1.05264,
+          "top_change": 16454.571429,
+          "second_share": -0.02632,
+          "n_segments": 3,
+          "segments": [
+            {
+              "segment": "Sports",
+              "now": 23706.0,
+              "expected": 7251.428571,
+              "change": 16454.571429,
+              "share_of_change": 1.05264
+            },
+            {
+              "segment": "Crypto",
+              "now": 6840.0,
+              "expected": 7251.428571,
+              "change": -411.428571,
+              "share_of_change": -0.02632
+            },
+            {
+              "segment": "Politics",
+              "now": 6840.0,
+              "expected": 7251.428571,
+              "change": -411.428571,
+              "share_of_change": -0.02632
+            }
+          ],
+          "baseline_days_used": 7,
+          "insufficient": false
+        }
+      }
+    ],
+    "glossary": {
+      "trading volume": "One-sided (taker) cash-flow volume in dollars (shares \u00d7 price), summed over trades; not notional volume (contracts traded).",
+      "trades": "Number of trades (fills).",
+      "active traders": "Distinct wallets that traded in the period (users, active users; DAU for a day, MAU for a month). A monthly figure counts distinct wallets over the whole month, not an average of daily counts. Average DAU means averaging the daily active_traders counts.",
+      "new traders": "Wallets whose first trade in our record was that day (our record starts 29 Sep 2026).",
+      "markets traded": "Distinct markets with at least one trade.",
+      "new markets": "Markets whose first trade in our record happened in that period.",
+      "average trade size": "One-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) divided by trades.",
+      "returning-trader share": "Share of active traders who had traded on an earlier day.",
+      "trades per trader": "Trades divided by active traders.",
+      "whale share of volume": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) from trades of $1,000 or more.",
+      "sure-thing share": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) on outcomes priced above 95 cents (near-certain).",
+      "buy share": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) that bought shares rather than sold them.",
+      "long-shot share": "Share of trades on outcomes priced < 10\u00a2 (lottery tickets), stricter than the Odds dimension's longshot band (< 20\u00a2).",
+      "recurring-market share": "Share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in recurring short markets (5-minute crypto Up or Down).",
+      "share of volume": "The slice's share of all one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded), for example Sports' share.",
+      "odds flips": "Outcomes whose price crossed 50 cents within the period (from under 45 to over 55 cents, at least 5 trades): the favourite changed. Recurring 5-minute markets are left out.",
+      "whale wallets": "Wallets with $10,000 or more in one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded) in the period.",
+      "top market's share": "The biggest event-title group's share of one-sided (taker) cash-flow volume (shares \u00d7 price, not notional contracts traded); high means one event dominates.",
+      "usual level": "The average for the same hours of the day on previous days.",
+      "share of the change": "How much of the difference from the usual level a segment accounts for.",
+      "evidence supports": "The check that could have ruled this driver out did not.",
+      "ruled out": "A check found numbers that contradict this driver.",
+      "couldn't test yet": "Not enough history yet, or the data needed was missing.",
+      "likely": "How strongly the evidence and past cases favour this driver, as a percentage.",
+      "measured": "A sentence whose number is read straight from the data, with the exact query attached.",
+      "computed": "A sentence whose number is calculated from measured numbers.",
+      "interpretation": "A sentence that is the writer's judgement; no evidence link.",
+      "long shot": "An outcome priced under 20 cents (under a 20% chance).",
+      "whale": "A trade of $1,000 or more (a whale wallet: one that traded $10,000 or more).",
+      "sure thing": "An outcome priced above 95 cents: the market thinks it is nearly certain.",
+      "odds flip": "An outcome whose price crossed 50 cents: the favourite changed.",
+      "recurring market": "A short market that repeats, such as Bitcoin Up or Down every 5 minutes.",
+      "point in time": "Investigations use only trades our collector had seen by then, so they can be replayed honestly."
+    }
+  },
+  "rows": [
+    {
+      "question": "How does overall volume compare with its usual level?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume right now is about 1.7 times its usual level, at roughly $6,231 versus a usual level of about $3,597.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Looking at the last few hours as a whole, volume came in around $37,386 versus an expected $21,754, which is also about 1.7 times normal.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is driving almost all of this increase: Sports volume is about 3.3 times its usual level, while Crypto and Politics are both running close to normal.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14790,
+            "output_tokens": 300,
+            "cost_usd": 0.03258,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Trading volume right now is about 1.7 times its usual level, at roughly $6,231 versus a usual level of about $3,597.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "governed"
+          },
+          "reasons": [
+            "Trading volume right now is about 1.7 times its usual level,: number 6231 not in cited receipts"
+          ]
+        },
+        {
+          "sentence": {
+            "text": "Looking at the last few hours as a whole, volume came in around $37,386 versus an expected $21,754, which is also about 1.7 times normal.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "Sports is driving almost all of this increase: Sports volume is about 3.3 times its usual level, while Crypto and Politics are both running close to normal.",
+            "receipt_ids": [
+              "b1a4fc61f0c21df20a12d59f"
+            ],
+            "tier": "derived"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 2,
+      "dropped": 1,
+      "calls": 1
+    },
+    {
+      "question": "What's moving the most right now and why?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume is the biggest mover right now: it's running at about 1.7 times its usual level for this time of day.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is driving almost all of that extra volume, running at roughly 3.3 times its usual level while Politics and Crypto are flat to slightly down.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "One market or event is unusually dominant right now, accounting for about 54% of all volume versus a usual level near 17%.",
+                "receipt_ids": [
+                  "157817ea"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Active traders and new traders are also well above usual, with active traders near 1.8 times and new traders far above their normal count, so the extra volume is coming with more people trading, not just bigger trades.",
+                "receipt_ids": [
+                  "f76ffcb4",
+                  "9c60f6fd"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "Average trade size is up too, about 1.3 times usual, so part of the jump in volume also comes from somewhat larger trades, not just more of them.",
+                "receipt_ids": [
+                  "72ae0e63"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14787,
+            "output_tokens": 468,
+            "cost_usd": 0.034254,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Trading volume is the biggest mover right now: it's running at about 1.7 times its usual level for this time of day.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "Sports is driving almost all of that extra volume, running at roughly 3.3 times its usual level while Politics and Crypto are flat to slightly down.",
+            "receipt_ids": [
+              "b1a4fc61f0c21df20a12d59f"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "One market or event is unusually dominant right now, accounting for about 54% of all volume versus a usual level near 17%.",
+            "receipt_ids": [
+              "157817ea5e6011934b92f20c"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "Active traders and new traders are also well above usual, with active traders near 1.8 times and new traders far above their normal count, so the extra volume is coming with more people trading, not just bigger trades.",
+            "receipt_ids": [
+              "f76ffcb494a29af5aa9bf297",
+              "9c60f6fd0189e2231b5cbfec"
+            ],
+            "tier": "derived"
+          },
+          "reasons": [
+            "Active traders and new traders are also well above usual, wi: number 1.8 not in cited receipts"
+          ]
+        },
+        {
+          "sentence": {
+            "text": "Average trade size is up too, about 1.3 times usual, so part of the jump in volume also comes from somewhat larger trades, not just more of them.",
+            "receipt_ids": [
+              "72ae0e6399d40f3f1bc95747"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 4,
+      "dropped": 1,
+      "calls": 1
+    },
+    {
+      "question": "Is sports volume unusual compared with its normal level?",
+      "attempts": [
+        {
+          "answer": null,
+          "usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 1,
+      "dropped": 0,
+      "calls": 1
+    },
+    {
+      "question": "Which category has the most trading volume today?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "So far today, Sports has the most trading volume, with about $32,826 traded compared to Crypto and Politics at about $15,960 each.",
+                "receipt_ids": [
+                  "8c707e35"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "Sports is also the category driving today's overall jump in volume, accounting for all of the increase above the usual level.",
+                "receipt_ids": [
+                  "8c707e35"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 30083,
+            "output_tokens": 402,
+            "cost_usd": 0.064186,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "So far today, Sports has the most trading volume, with about $32,826 traded compared to Crypto and Politics at about $15,960 each.",
+            "receipt_ids": [
+              "8c707e35dfa6220899cf580e"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "Sports is also the category driving today's overall jump in volume, accounting for all of the increase above the usual level.",
+            "receipt_ids": [
+              "8c707e35dfa6220899cf580e"
+            ],
+            "tier": "derived"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8c707e35dfa6220899cf580e",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T00:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 13986.0,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.13728,
+            "top_change": 15906.0,
+            "second_share": -0.06864,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 32826.0,
+                "expected": 16920.0,
+                "change": 15906.0,
+                "share_of_change": 1.13728
+              },
+              {
+                "segment": "Crypto",
+                "now": 15960.0,
+                "expected": 16920.0,
+                "change": -960.0,
+                "share_of_change": -0.06864
+              },
+              {
+                "segment": "Politics",
+                "now": 15960.0,
+                "expected": 16920.0,
+                "change": -960.0,
+                "share_of_change": -0.06864
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.13728,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 2,
+      "dropped": 0,
+      "calls": 2
+    },
+    {
+      "question": "Are there more new traders than usual?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Yes, new traders are much higher than usual: 18 new wallets showed up in this period versus about 0 in the same hours on previous days.",
+                "receipt_ids": [
+                  "9c60f6fd"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "The broader summary view shows the same thing, with new traders running about six times their usual level.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "derived"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 14787,
+            "output_tokens": 200,
+            "cost_usd": 0.031574,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Yes, new traders are much higher than usual: 18 new wallets showed up in this period versus about 0 in the same hours on previous days.",
+            "receipt_ids": [
+              "9c60f6fd0189e2231b5cbfec"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "The broader summary view shows the same thing, with new traders running about six times their usual level.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "derived"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 2,
+      "dropped": 0,
+      "calls": 1
+    },
+    {
+      "question": "How many times its usual level is Sports volume?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Sports trading volume is currently about 3.3 times its usual level for this time of day.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "In dollar terms, Sports volume is now about 23,706 dollars compared with an expected 7,251 dollars for these hours.",
+                "receipt_ids": [
+                  "b1a4fc61"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9556,
+            "output_tokens": 195,
+            "cost_usd": 0.021062,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Sports trading volume is currently about 3.3 times its usual level for this time of day.",
+            "receipt_ids": [
+              "b1a4fc61f0c21df20a12d59f"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "In dollar terms, Sports volume is now about 23,706 dollars compared with an expected 7,251 dollars for these hours.",
+            "receipt_ids": [
+              "b1a4fc61f0c21df20a12d59f"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 2,
+      "dropped": 0,
+      "calls": 1
+    },
+    {
+      "question": "What percentage of trading volume is in Sports?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Right now Sports accounts for about 63% of all trading volume (about $3,951 of $6,231) over the last few hours.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports",
+                  "volume_usd"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "That is well above Sports' usual share, since Sports volume is running at about 3.3 times its normal level for this time of day while overall volume is only about 1.7 times normal.",
+                "receipt_ids": [
+                  "volume_usd \u00b7 category=Sports",
+                  "51246d78"
+                ],
+                "tier": "derived"
+              },
+              {
+                "text": "One event or market is driving most of this: the top market's share of all volume is about 54%, far above its usual level of about 17%, close to three times normal.",
+                "receipt_ids": [
+                  "157817ea"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9557,
+            "output_tokens": 318,
+            "cost_usd": 0.022294,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Right now Sports accounts for about 63% of all trading volume (about $3,951 of $6,231) over the last few hours.",
+            "receipt_ids": [
+              "volume_usd \u00b7 category=Sports",
+              "volume_usd"
+            ],
+            "tier": "derived"
+          },
+          "reasons": [
+            "Right now Sports accounts for about 63% of all trading volum: unknown receipt volume_usd \u00b7 category=Sports"
+          ]
+        },
+        {
+          "sentence": {
+            "text": "That is well above Sports' usual share, since Sports volume is running at about 3.3 times its normal level for this time of day while overall volume is only about 1.7 times normal.",
+            "receipt_ids": [
+              "volume_usd \u00b7 category=Sports",
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "derived"
+          },
+          "reasons": [
+            "That is well above Sports' usual share, since Sports volume : unknown receipt volume_usd \u00b7 category=Sports"
+          ]
+        },
+        {
+          "sentence": {
+            "text": "One event or market is driving most of this: the top market's share of all volume is about 54%, far above its usual level of about 17%, close to three times normal.",
+            "receipt_ids": [
+              "157817ea5e6011934b92f20c"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 1,
+      "dropped": 2,
+      "calls": 1
+    },
+    {
+      "question": "How much did overall trading volume change in percent?",
+      "attempts": [
+        {
+          "answer": {
+            "sentences": [
+              {
+                "text": "Trading volume over the last few hours was about 72% higher than its usual level for this time of day.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              },
+              {
+                "text": "In dollar terms, volume came in at about $37,386 versus a usual level of about $21,754 for the same hours on previous days.",
+                "receipt_ids": [
+                  "51246d78"
+                ],
+                "tier": "governed"
+              }
+            ],
+            "refused": false
+          },
+          "usage": {
+            "input_tokens": 9556,
+            "output_tokens": 190,
+            "cost_usd": 0.021012,
+            "model": "anthropic/claude-sonnet-5"
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "sentence": {
+            "text": "Trading volume over the last few hours was about 72% higher than its usual level for this time of day.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        },
+        {
+          "sentence": {
+            "text": "In dollar terms, volume came in at about $37,386 versus a usual level of about $21,754 for the same hours on previous days.",
+            "receipt_ids": [
+              "51246d783b5c7282122a3582"
+            ],
+            "tier": "governed"
+          },
+          "reasons": []
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "51246d783b5c7282122a3582",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "filters": {},
+            "now": 37386.0,
+            "expected": 21754.285714,
+            "change": 15631.714286,
+            "abs_change": 15631.714286,
+            "ratio": 1.718558,
+            "pct_change": 71.855792,
+            "direction": "up",
+            "typical_spread": 899.632578,
+            "baseline_days_used": 7,
+            "lowest_past": 20520.0,
+            "highest_past": 22680.0,
+            "insufficient": false
+          },
+          "effect_size": 71.855792,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "f76ffcb494a29af5aa9bf297",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "active_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "active_traders",
+            "filters": {},
+            "now": 36.0,
+            "expected": 14.0,
+            "change": 22.0,
+            "abs_change": 22.0,
+            "ratio": 2.571429,
+            "pct_change": 157.142857,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 14.0,
+            "highest_past": 14.0,
+            "insufficient": false
+          },
+          "effect_size": 157.142857,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "9c60f6fd0189e2231b5cbfec",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "new_traders",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "new_traders",
+            "filters": {},
+            "now": 18.0,
+            "expected": 0.0,
+            "change": 18.0,
+            "abs_change": 18.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "72ae0e6399d40f3f1bc95747",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "avg_trade_usd",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "avg_trade_usd",
+            "filters": {},
+            "now": 201.0,
+            "expected": 151.071429,
+            "change": 49.928571,
+            "abs_change": 49.928571,
+            "ratio": 1.330496,
+            "pct_change": 33.049645,
+            "direction": "up",
+            "typical_spread": 6.247448,
+            "baseline_days_used": 7,
+            "lowest_past": 142.5,
+            "highest_past": 157.5,
+            "insufficient": false
+          },
+          "effect_size": 33.049645,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "fb3a476e07cd22f4013220e6",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "returning_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "returning_share",
+            "filters": {},
+            "now": 0.5,
+            "expected": 1.0,
+            "change": -0.5,
+            "abs_change": 0.5,
+            "ratio": 0.5,
+            "pct_change": -50.0,
+            "direction": "down",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 1.0,
+            "highest_past": 1.0,
+            "insufficient": false
+          },
+          "effect_size": -50.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "7072ce1c011bdba333d98c6f",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "markets_traded",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "markets_traded",
+            "filters": {},
+            "now": 6.0,
+            "expected": 6.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": 1.0,
+            "pct_change": 0.0,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 6.0,
+            "highest_past": 6.0,
+            "insufficient": false
+          },
+          "effect_size": 0.0,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "bfc842e37c3b3d482a1021a8",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "whale_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "whale_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "8b2dfcb55c6ea0880ca6ce7c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "sure_thing_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "sure_thing_share",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "965d046c6e23e57651bc9144",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "odds_flips",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "odds_flips",
+            "filters": {},
+            "now": 0.0,
+            "expected": 0.0,
+            "change": 0.0,
+            "abs_change": 0.0,
+            "ratio": null,
+            "pct_change": null,
+            "direction": "flat",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.0,
+            "highest_past": 0.0,
+            "insufficient": false
+          },
+          "effect_size": null,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "157817ea5e6011934b92f20c",
+          "tool": "kpi.compare",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "top_market_share",
+            "limits": [],
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "top_market_share",
+            "filters": {},
+            "now": 0.54261,
+            "expected": 0.166667,
+            "change": 0.375943,
+            "abs_change": 0.375943,
+            "ratio": 3.255657,
+            "pct_change": 225.56572,
+            "direction": "up",
+            "typical_spread": 0.0,
+            "baseline_days_used": 7,
+            "lowest_past": 0.166667,
+            "highest_past": 0.166667,
+            "insufficient": false
+          },
+          "effect_size": 225.56572,
+          "runtime_ms": 0,
+          "sql": []
+        },
+        {
+          "receipt_id": "b1a4fc61f0c21df20a12d59f",
+          "tool": "by.category",
+          "inputs": {
+            "baseline_days": 7,
+            "filters": {},
+            "kpi": "volume_usd",
+            "limits": [],
+            "top_n": 5,
+            "window": [
+              "2026-10-10T08:00:00",
+              "2026-10-10T14:00:00"
+            ]
+          },
+          "as_of": "2026-10-10T14:20:00",
+          "data_version": "2026-10-10T14:16:00",
+          "output": {
+            "kpi": "volume_usd",
+            "dimension": "category",
+            "filters": {},
+            "total_change": 15631.714286,
+            "direction": "up",
+            "top_segment": "Sports",
+            "top_share": 1.05264,
+            "top_change": 16454.571429,
+            "second_share": -0.02632,
+            "n_segments": 3,
+            "segments": [
+              {
+                "segment": "Sports",
+                "now": 23706.0,
+                "expected": 7251.428571,
+                "change": 16454.571429,
+                "share_of_change": 1.05264
+              },
+              {
+                "segment": "Crypto",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              },
+              {
+                "segment": "Politics",
+                "now": 6840.0,
+                "expected": 7251.428571,
+                "change": -411.428571,
+                "share_of_change": -0.02632
+              }
+            ],
+            "baseline_days_used": 7,
+            "insufficient": false
+          },
+          "effect_size": 1.05264,
+          "runtime_ms": 0,
+          "sql": []
+        }
+      ],
+      "kept": 2,
+      "dropped": 0,
+      "calls": 1
+    }
+  ]
+}

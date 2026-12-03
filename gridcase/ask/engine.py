@@ -3,6 +3,7 @@ checks at the case's as_of, then verify every sentence against the evidence."""
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -22,12 +23,15 @@ from gridcase.planner.llm_schema import LLM_INPUTS, tool_inputs
 from gridcase.tools.base import ToolError, run_tool
 
 MAX_CHECKS = 3
+QUESTION_TIMEOUT_S = 85.0  # leave room inside the browser's existing 90-second deadline
+log = logging.getLogger("gridcase")
 
 RunCheck = Callable[[str, dict[str, Any]], Receipt]
 
 
 class Asker(Protocol):
     calls: int
+    deadline: float | None
 
     def ask(
         self, question: str, context: dict[str, Any], run_check: RunCheck, checks_enabled: bool
@@ -93,11 +97,17 @@ def answer_question(
     run_check: RunCheck | None,
     max_checks: int = MAX_CHECKS,
     timings: AskTimings | None = None,
+    deadline: float | None = None,
 ) -> AskResult:
+    asker.deadline = deadline if deadline is not None else time.perf_counter() + QUESTION_TIMEOUT_S
     new: list[Receipt] = []
     timings = timings if timings is not None else AskTimings()
 
+    checks_allowed = True
+
     def limited(tool: str, raw: dict[str, Any]) -> Receipt:
+        if not checks_allowed:
+            raise ToolError("repair answers cannot run further checks")
         if run_check is None:
             raise ToolError("checks are not available on this page")
         if len(new) >= max_checks:
@@ -110,26 +120,69 @@ def answer_question(
         new.append(rec)
         return rec
 
-    start = time.perf_counter()
-    checks_before = timings.checks_ms
-    try:
-        answer, usage = asker.ask(question, context, limited, run_check is not None)
-    finally:
-        timings.model_ms += (time.perf_counter() - start) * 1000 - (
-            timings.checks_ms - checks_before
-        )
+    def ask(ctx: dict[str, Any], checks_enabled: bool) -> tuple[Answer | None, LLMUsage]:
+        start = time.perf_counter()
+        checks_before = timings.checks_ms
+        try:
+            return asker.ask(question, ctx, limited, checks_enabled)
+        finally:
+            timings.model_ms += (time.perf_counter() - start) * 1000 - (
+                timings.checks_ms - checks_before
+            )
+
+    def checked(answer: Answer, attempt: int) -> tuple[list[Claim], list[str]]:
+        start = time.perf_counter()
+        try:
+            pool = {**receipts, **{r.receipt_id: r for r in new}}
+            sentences = resolve_citations(answer.sentences, pool)
+            conclusion, dropped = verify(
+                Conclusion(case_id="ask", top_hypothesis=None, ranked=[], claims=sentences),
+                pool,
+                drop_uncited_numbers=True,
+                allow_derivations=True,
+            )
+            if dropped:
+                log.info(
+                    "ask verification attempt=%d dropped=%d reasons=%s",
+                    attempt,
+                    len(dropped),
+                    [reason[:240] for reason in dropped],
+                )
+            return conclusion.claims, dropped
+        finally:
+            timings.verify_ms += (time.perf_counter() - start) * 1000
+
+    answer, usage = ask(context, run_check is not None)
     if answer is None:
         note = Claim(text="Sorry, I couldn't put together an answer just now.", tier="inferred")
         return AskResult([note], False, new, 0, usage)
-    start = time.perf_counter()
-    try:
+    sentences, dropped = checked(answer, 1)
+    if not sentences and dropped and not answer.refused and time.perf_counter() < asker.deadline:
+        # A repair rewrites from the same pool; it gets no further SQL checks.
+        # Include new evidence from the first attempt, without mutating a cached context.
         pool = {**receipts, **{r.receipt_id: r for r in new}}
-        sentences = resolve_citations(answer.sentences, pool)
-        checked, dropped = verify(
-            Conclusion(case_id="ask", top_hypothesis=None, ranked=[], claims=sentences),
-            pool,
-            drop_uncited_numbers=True,
-        )
-    finally:
-        timings.verify_ms += (time.perf_counter() - start) * 1000
-    return AskResult(checked.claims, answer.refused, new, len(dropped), usage)
+        retry_context = {
+            **context,
+            "evidence": [
+                {
+                    "cite_as": r.receipt_id[:8],
+                    "tool": r.tool,
+                    "inputs": r.inputs,
+                    "output": r.output,
+                }
+                for r in pool.values()
+            ],
+            "verification_feedback": {
+                "instruction": "Rewrite using only numbers and cite_as codes in evidence.",
+                "dropped_sentences": [s.model_dump() for s in answer.sentences],
+                "reasons": dropped,
+            },
+        }
+        checks_allowed = False
+        retry, extra_usage = ask(retry_context, False)
+        usage = usage + extra_usage
+        if retry is not None and not retry.refused:
+            repaired, retry_dropped = checked(retry, 2)
+            if len(repaired) > len(sentences):
+                sentences, dropped = repaired, retry_dropped
+    return AskResult(sentences, answer.refused, new, len(dropped), usage)

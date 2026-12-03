@@ -131,6 +131,7 @@ export interface NowResponse {
 }
 
 export interface AskResponse {
+  cited_receipts?: Receipt[];
   sentences: Claim[];
   refused: boolean;
   new_receipts: Receipt[];

@@ -114,10 +114,25 @@ def now_context(conn: Any, as_of: datetime) -> tuple[dict[str, Any], dict[str, R
     receipts[r.receipt_id] = r
     series = []
     for w in watched:
-        o = check_series(conn, w, as_of).output
+        alarm = check_series(conn, w, as_of)
+        o = dict(alarm.output)
+        # Keep this ask-only enrichment in the content hash, with the original SQL.
+        ratio = o["ratio"]
+        o.update(ratio_to_usual=ratio, pct_change=None if ratio is None else 100 * (ratio - 1))
+        alarm = alarm.model_copy(
+            update={
+                "output": o,
+                "receipt_id": Receipt.compute_id(alarm.tool, alarm.inputs, alarm.as_of, o),
+            }
+        )
+        receipts[alarm.receipt_id] = alarm
         series.append(
             {
                 "series": w.label,
+                "cite_as": cite_code(alarm.receipt_id),
+                "worst_hour": o["worst_hour"],
+                "ratio_to_usual": ratio,
+                "pct_change": o["pct_change"],
                 "kpi": kpis[w.kpi].label,
                 "segment": w.segment,
                 "status": o["status"],

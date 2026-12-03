@@ -68,13 +68,17 @@ export function AskPanel({ target, receipts, asOf }: { target: AskTarget; receip
     >
       <ol className="space-y-3" data-testid="ask-turns">
         {turns.map((t, i) => {
-          const pool = { ...receipts, ...Object.fromEntries((t.answer?.new_receipts ?? []).map((r) => [r.receipt_id, r])) };
+          const pool = {
+            ...receipts,
+            ...Object.fromEntries((t.answer?.cited_receipts ?? []).map((r) => [r.receipt_id, r])),
+            ...Object.fromEntries((t.answer?.new_receipts ?? []).map((r) => [r.receipt_id, r])),
+          };
           return (
             <li key={i} className="inner p-3.5">
               <p className="mb-1.5 text-sm font-medium">{t.question}</p>
               {t.error && <p className="accent text-sm">{t.error}</p>}
               {t.answer?.refused && <p className="text-sm text-ink-muted">I can only answer questions about {isCase ? "this investigation" : "Polymarket trading"}.</p>}
-              {t.answer && !t.answer.refused && t.answer.sentences.length === 0 && <p className="text-sm text-ink-muted">The evidence here doesn't answer that.</p>}
+              {t.answer && !t.answer.refused && t.answer.sentences.length === 0 && <p className="text-sm text-ink-muted">{t.answer.dropped > 0 ? "I couldn't back that answer with the numbers here. Try asking about a specific series." : "The evidence here doesn't answer that."}</p>}
               <ul>{t.answer?.sentences.map((s, j) => <AnswerSentence key={j} s={s} receipts={pool} />)}</ul>
               {t.answer && t.answer.new_receipts.length > 0 && (
                 <p className="mt-1 text-xs text-ink-muted">Ran {t.answer.new_receipts.length} extra check{t.answer.new_receipts.length === 1 ? "" : "s"} to answer this.</p>
