@@ -135,18 +135,24 @@ def answer_question(
         try:
             pool = {**receipts, **{r.receipt_id: r for r in new}}
             sentences = resolve_citations(answer.sentences, pool)
+            rejection_counts: dict[str, int] = {}
             conclusion, dropped = verify(
                 Conclusion(case_id="ask", top_hypothesis=None, ranked=[], claims=sentences),
                 pool,
                 drop_uncited_numbers=True,
-                allow_derivations=True,
+                rejection_counts=rejection_counts,
             )
             if dropped:
                 log.info(
-                    "ask verification attempt=%d dropped=%d reasons=%s",
+                    "ask verification attempt=%d dropped=%d rejection_counts=%s",
                     attempt,
                     len(dropped),
-                    [reason[:240] for reason in dropped],
+                    rejection_counts,
+                    extra={
+                        "attempt": attempt,
+                        "dropped": len(dropped),
+                        "rejection_counts": rejection_counts,
+                    },
                 )
             return conclusion.claims, dropped
         finally:

@@ -5,7 +5,6 @@ text appears (±1%) somewhere in those receipts' outputs. Uncited claims are kep
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 from typing import Any
 
 from gridcase.explain.schema import Claim, Conclusion
@@ -93,9 +92,7 @@ def _without_labels(text: str, labels: set[str]) -> str:
     return text
 
 
-def _matches(
-    n: float, values: Iterable[float], slack: float = 0.0, *, round_small: bool = True
-) -> bool:
+def _matches(n: float, values: list[float], slack: float = 0.0) -> bool:
     """Prose drops signs ("fell 8,236" for -8236), so magnitudes are compared; `slack` is the
     rounding the number was written at ($2.9M)."""
     a = abs(n)
@@ -105,7 +102,7 @@ def _matches(
             return True
         if abs(a - b) <= TOLERANCE * max(a, b, 1e-9):
             return True
-        if round_small and abs(a - b) < 0.5 and b < 100:  # rounding to whole units on small numbers
+        if abs(a - b) < 0.5 and b < 100:  # rounding to whole units on small numbers
             return True
     return False
 
@@ -119,27 +116,31 @@ def verify(
     receipts: dict[str, Receipt],
     drop_uncited_numbers: bool = False,
     *,
-    allow_derivations: bool = False,
+    rejection_counts: dict[str, int] | None = None,
 ) -> tuple[Conclusion, list[str]]:
     """drop_uncited_numbers: an uncited sentence that states a figure is dropped instead of
     kept as inferred (the question box: interpretation may explain, not assert numbers).
-    allow_derivations opts the ask box into bounded arithmetic and written precision;
-    other callers retain the original matching policy. See derivations.py.
+    rejection_counts collects fixed codes for privacy-safe logging, independently of the
+    detailed feedback returned to callers. No model text or citation ids enter these counts.
     """
     kept: list[Claim] = []
     dropped: list[str] = []
+
+    def reject(code: str, detail: str) -> None:
+        dropped.append(detail)
+        if rejection_counts is not None:
+            rejection_counts[code] = rejection_counts.get(code, 0) + 1
+
     for c in conclusion.claims:
         if not c.receipt_ids:
-            if drop_uncited_numbers and numbers_in(
-                _ask_numeric_prose(c.text) if allow_derivations else c.text
-            ):
-                dropped.append(f"{c.text[:60]}: states a number without evidence")
+            if drop_uncited_numbers and numbers_in(c.text):
+                reject("uncited_number", f"{c.text[:60]}: states a number without evidence")
                 continue
             kept.append(c.model_copy(update={"tier": "inferred"}))
             continue
         missing = [rid for rid in c.receipt_ids if rid not in receipts]
         if missing:
-            dropped.append(f"{c.text[:60]}: unknown receipt {missing[0]}")
+            reject("unknown_receipt", f"{c.text[:60]}: unknown receipt {missing[0]}")
             continue
         values: list[float] = []
         for rid in c.receipt_ids:
@@ -151,105 +152,11 @@ def verify(
         for rid in c.receipt_ids:
             _labels(receipts[rid].output, labels)
         text = _without_labels(c.text, labels)
-        if allow_derivations:
-            bad = _unsupported_ask_numbers(text, values, [receipts[r] for r in c.receipt_ids])
-        else:
-            bad = [n for n, slack in number_tokens(text) if not _matches(n, values, slack)]
+        bad = [n for n, slack in number_tokens(text) if not _matches(n, values, slack)]
         if bad:
-            dropped.append(f"{c.text[:60]}: number {_fmt(bad[0])} not in cited receipts")
+            reject(
+                "unsupported_number", f"{c.text[:60]}: number {_fmt(bad[0])} not in cited receipts"
+            )
             continue
         kept.append(c)
     return conclusion.model_copy(update={"claims": kept}), dropped
-
-
-def _unsupported_ask_numbers(text: str, values: list[float], cited: list[Receipt]) -> list[float]:
-    from gridcase.explain.derivations import candidates
-
-    cleaned = DATE_LIKE.sub(" ", _ask_numeric_prose(text))
-    bad = []
-    for match in NUMBER.finditer(cleaned):
-        raw = match.group("n").replace(",", "")
-        scale = SCALE.get(match.group("s") or "", 1.0)
-        decimals = len(raw.split(".")[1]) if "." in raw else 0
-        n, slack = float(raw) * scale, 0.5 * 10**-decimals * scale
-        suffix = cleaned[match.end() :]
-        kind = (
-            "ratio"
-            if re.match(r"\s*(?:times\b|x\b|×)", suffix, re.I)
-            else "percent"
-            if re.match(r"\s*(?:%|percent\b)", suffix, re.I)
-            else "number"
-        )
-        if not _matches(n, values, slack, round_small=False) and not _matches(
-            n, candidates(cited, kind, text), slack, round_small=False
-        ):
-            bad.append(n)
-    return bad
-
-
-_WORD_NUMBERS = {
-    word: str(i)
-    for i, word in enumerate(
-        [
-            "zero",
-            "one",
-            "two",
-            "three",
-            "four",
-            "five",
-            "six",
-            "seven",
-            "eight",
-            "nine",
-            "ten",
-            "eleven",
-            "twelve",
-            "thirteen",
-            "fourteen",
-            "fifteen",
-            "sixteen",
-            "seventeen",
-            "eighteen",
-            "nineteen",
-            "twenty",
-        ]
-    )
-}
-_WORD_VALUES = {word: int(value) for word, value in _WORD_NUMBERS.items()}
-_WORD_VALUES.update(
-    dict(
-        zip(
-            ["thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"],
-            [30, 40, 50, 60, 70, 80, 90],
-            strict=True,
-        )
-    )
-)
-_WORD_VALUES.update(hundred=100, thousand=1000, million=1000000, billion=1000000000)
-_WORD = "(?:" + "|".join(_WORD_VALUES) + ")"
-_WORD_NUMBER = re.compile(
-    rf"\b({_WORD}(?:[- ]+(?:and[- ]+)?{_WORD})*)(?=\s+(?:times|percent|x)\b)", re.I
-)
-
-
-def _ask_numeric_prose(text: str) -> str:
-    """Worded multipliers/percentages must pass the same checks, as complete phrases."""
-
-    def replace(match: re.Match[str]) -> str:
-        total, current = 0, 0
-        for word in re.split(r"[- ]+", match.group(1).lower()):
-            if word == "and":
-                continue
-            value = _WORD_VALUES[word]
-            if value >= 1000:
-                total += (current or 1) * value
-                current = 0
-            elif value == 100:
-                current = (current or 1) * value
-            else:
-                current += value
-        return str(total + current)
-
-    text = re.sub(r"\btwice\b", "2 times", text, flags=re.I)
-    text = re.sub(r"\bthrice\b", "3 times", text, flags=re.I)
-    return _WORD_NUMBER.sub(replace, text)

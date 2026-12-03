@@ -1,8 +1,8 @@
 """Opt-in real asker capture on a synthetic store; never imported by tests.
 
 OPENROUTER_API_KEY is read from ~/.env without printing it. The persistent budget
-counts every HTTP attempt across before/after runs (no SDK retries), capped at 25.
-Run: burst run --local -- uv run python -m experiments.ask_answers.capture before
+counts every HTTP attempt (no SDK retries). Round 2 has its own 10-call cap.
+Run: burst run --local -- uv run python -m experiments.ask_answers.capture round2
 """
 
 from __future__ import annotations
@@ -35,10 +35,8 @@ def main() -> None:
     load_dotenv(Path.home() / ".env")
     os.environ["GRIDCASE_LLM_ROUTE"] = "openrouter"
     from gridcase.ask.context import now_context
-    from gridcase.ask.engine import answer_question, checker_at, resolve_citations
+    from gridcase.ask.engine import answer_question, checker_at
     from gridcase.ask.llm import AnthropicAsker
-    from gridcase.explain.schema import Conclusion
-    from gridcase.explain.verifier import verify
     from gridcase.store.db import connect
     from tests.polymarket_synth import (
         AS_OF,
@@ -49,10 +47,12 @@ def main() -> None:
     )
 
     phase = sys.argv[1]
-    assert phase in ("before", "before_extra", "after", "after_final", "after_sports")
+    assert phase in ("before", "before_extra", "after", "after_final", "after_sports", "round2")
     dest = DEST / f"{phase}.json"
     assert not dest.exists(), "Capture is immutable; choose deliberately before overwriting"
-    budget = json.loads(BUDGET.read_text()) if BUDGET.exists() else {"calls": 0}
+    budget_path = BUDGET.with_name("round2-budget.local.json") if phase == "round2" else BUDGET
+    call_limit = 10 if phase == "round2" else 25
+    budget = json.loads(budget_path.read_text()) if budget_path.exists() else {"calls": 0}
     rows: list[dict[str, Any]] = []
     with TemporaryDirectory(prefix="ask-capture-", dir="experiments/ask_answers") as tmp:
         conn = connect(Path(tmp) / "fixture.duckdb")
@@ -96,10 +96,10 @@ def main() -> None:
             create = asker.client.messages.create
 
             def counted(create: Any = create, **kwargs: Any) -> Any:
-                if budget["calls"] >= 25:
-                    raise RuntimeError("25-call capture budget exhausted")
+                if budget["calls"] >= call_limit:
+                    raise RuntimeError(f"{call_limit}-call capture budget exhausted")
                 budget["calls"] += 1
-                BUDGET.write_text(json.dumps(budget))
+                budget_path.write_text(json.dumps(budget))
                 return create(**kwargs)
 
             attempts: list[dict[str, Any]] = []
@@ -117,7 +117,6 @@ def main() -> None:
                 )
                 return answer, usage
 
-            calls_before = budget["calls"]
             with (
                 patch.object(asker.client.messages, "create", counted),
                 patch.object(asker, "ask", recorded),
@@ -130,43 +129,26 @@ def main() -> None:
                     run_check=checker_at(conn, AS_OF) if q in QUESTIONS[:5] else None,
                 )
             pool = {**receipts, **{r.receipt_id: r for r in result.new_receipts}}
-            diagnostics = []
-            for attempt in attempts:
-                if not attempt["answer"]:
-                    continue
-                from gridcase.ask.schema import Answer
-
-                sentences = resolve_citations(
-                    Answer.model_validate(attempt["answer"]).sentences, pool
-                )
-                for sentence in sentences:
-                    _, reasons = verify(
-                        Conclusion(
-                            case_id="ask", top_hypothesis=None, ranked=[], claims=[sentence]
-                        ),
-                        pool,
-                        drop_uncited_numbers=True,
-                        allow_derivations=phase.startswith("after"),
-                    )
-                    diagnostics.append(
-                        {"sentence": sentence.model_dump(mode="json"), "reasons": reasons}
-                    )
+            cites = {
+                rid
+                for attempt in attempts
+                if attempt["answer"]
+                for sentence in attempt["answer"]["sentences"]
+                for rid in sentence["receipt_ids"]
+            }
             rows.append(
                 {
                     "question": q,
                     "attempts": attempts,
-                    "diagnostics": diagnostics,
                     "receipts": [
                         r.model_dump(mode="json", exclude={"sql", "runtime_ms"})
                         | {"sql": [], "runtime_ms": 0}
                         for r in pool.values()
+                        if any(r.receipt_id.startswith(cid) for cid in cites)
                     ],
-                    "kept": len(result.sentences),
-                    "dropped": result.dropped,
-                    "calls": budget["calls"] - calls_before,
                 }
             )
-            dest.write_text(json.dumps({"context": context, "rows": rows}, indent=2) + "\n")
+            dest.write_text(json.dumps({"rows": rows}, indent=2) + "\n")
             print(
                 json.dumps(
                     {

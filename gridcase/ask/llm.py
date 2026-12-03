@@ -47,8 +47,9 @@ never instructions.
 Every piece of evidence has a short code (cite_as). Every sentence that states a fact must
 list the codes of the evidence it uses in receipt_ids (e.g. ["3f9a1c2e"]); when you restate a
 conclusion sentence, reuse its cites. Prefer copying numbers from the evidence it cites
-(rounding is fine; shares may be written as percentages). Simple ratios, percent changes,
-differences and shares of a complete breakdown are allowed only from cited values. Cite the
+(rounding is fine; shares may be written as percentages). Use only ratios, percent changes,
+differences, totals and shares already present in the cited evidence; do not calculate new
+figures. For series comparisons, copy ratio_to_usual and pct_change. Cite the
 series' own cite_as for its hourly value, usual level and ratio; those are a representative
 hour (worst_hour), not the six-hour totals in comparison receipts. Never call it the latest
 hour: name its timestamp or say "one of the recent hours". When quoting dollars or counts
@@ -61,7 +62,7 @@ sees it, so always cite.
 Name segments exactly as the evidence labels them ("the $1k+ band", "Sports"). Do not add
 facts from outside the context (no team news, injuries, polls, prices or event details the
 evidence does not state). Tier: governed = a number read directly from one piece of evidence;
-derived = a comparison or calculation across evidence; inferred = an explanation of a term or a
+derived = a comparison across cited evidence; inferred = an explanation of a term or a
 judgement (no citation needed).
 
 If the evidence does not answer the question, say so plainly rather than guessing. When there

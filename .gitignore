@@ -22,7 +22,7 @@ dbt/.user.yml
 logs/
 
 # Local opt-in model capture budget (never used by tests)
-experiments/ask_answers/budget.local.json
+experiments/ask_answers/*budget.local.json
 
 # Local independent review notes
 .review/
