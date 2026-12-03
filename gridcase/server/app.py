@@ -353,11 +353,15 @@ def create_app(
         for name, body in conn.execute("SELECT name, body FROM page_snapshots").fetchall():
             pages[name] = json.loads(body)
 
-    def refresh_pages() -> None:
+    def refresh_pages(missing_page: str | None = None) -> None:
         nonlocal now_ask
         # Include timestamp capture, persistence and publication: a queued refresh cannot
         # publish an older timestamp after a newer refresh finishes.
         with refresh_lock:
+            if missing_page is not None:
+                with pages_lock:
+                    if missing_page in pages:
+                        return  # the refresh we waited for already supplied this page
             start = time.perf_counter()
             pages_ms = ask_context_ms = 0.0
             at = now()
@@ -404,7 +408,7 @@ def create_app(
         with pages_lock:
             if name in pages:
                 return pages[name]
-        refresh_pages()  # nothing stored yet: compute once, then serve that
+        refresh_pages(missing_page=name)  # recheck after any in-flight refresh finishes
         with pages_lock:
             return pages[name]
 
@@ -686,6 +690,7 @@ def create_app(
         start = time.perf_counter()
         context_ms = 0.0
         context_source = "case" if req.case_id else "live"
+        checks_enabled = True
         timings = AskTimings()
         if not req.case_id and req.page != "now":
             raise HTTPException(422, "ask about an investigation (case_id) or the Now page")
@@ -718,7 +723,6 @@ def create_app(
                     cached = None
                 c.execute("BEGIN TRANSACTION")
                 generation = evidence_generation(c)
-                checks_enabled = True
                 if cached is None:
                     at = now()
                     ctx, receipts = now_context(c, at)
@@ -738,11 +742,13 @@ def create_app(
         finally:
             c.close()
             log.info(
-                "ask timing page=%s question_len=%d context_source=%s context_ms=%.3f "
+                "ask timing page=%s question_len=%d context_source=%s checks_enabled=%s "
+                "context_ms=%.3f "
                 "model_ms=%.3f checks_ms=%.3f verify_ms=%.3f total_ms=%.3f",
                 "case" if req.case_id else "now",
                 len(req.question),
                 context_source,
+                checks_enabled,
                 context_ms,
                 timings.model_ms,
                 timings.checks_ms,

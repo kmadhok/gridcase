@@ -9,6 +9,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -20,6 +21,7 @@ from gridcase.ask.llm import FakeAsker
 from gridcase.ask.schema import Answer
 from gridcase.explain.schema import Claim
 from gridcase.ingest.polymarket_load import load_raw
+from gridcase.market_alarm import clear_cache, forget_from
 from gridcase.server.app import create_app
 from tests.polymarket_synth import AS_OF, WINDOW_START
 
@@ -129,6 +131,7 @@ def test_ask_logs_stage_times_without_question(
     timing = next(r.message for r in caplog.records if "ask timing" in r.message)
     for name in ("context_ms", "model_ms", "verify_ms", "total_ms"):
         assert f"{name}=" in timing
+    assert "checks_enabled=True" in timing
     assert f"question_len={len(question)}" in timing and question not in caplog.text
     app.state.conn.close()
 
@@ -212,8 +215,63 @@ def _late_load(app: Any, root: Path) -> None:
         c.close()
 
 
+@pytest.mark.parametrize("entry", ["ask", "refresh", "page"])
+def test_old_snapshot_cannot_repopulate_hour_cache_after_late_load(
+    market_store: Path, tmp_path: Path, entry: str
+) -> None:
+    from gridcase.server.app import now_payload
+
+    app = _app(
+        market_store,
+        snapshot_pages=True,
+        asker_factory=lambda: FakeAsker(answer=lambda _: Answer(sentences=[])),
+    )
+    clear_cache()
+
+    def ingest() -> None:
+        _late_load(app, tmp_path / "raw")
+        # The production refresher invalidates after committing its late load.
+        forget_from(WINDOW_START)
+
+    def old_context(c: Any, at: Any) -> Any:
+        ingest()  # api_ask has already pinned its generation-0 read transaction
+        return now_context(c, at)  # check_series fills the invalidated cache from generation 0
+
+    def old_page(c: Any, at: Any) -> Any:
+        ingest()  # refresh_pages has already pinned its generation-0 read transaction
+        return now_payload(c, at)
+
+    try:
+        with TestClient(app) as client:
+            if entry == "ask":
+                with patch("gridcase.server.app.now_context", side_effect=old_context):
+                    response = client.post("/api/ask", json={"page": "now", "question": "Volume?"})
+                    assert response.status_code == 200
+            else:
+                with patch("gridcase.server.app.now_payload", side_effect=old_page):
+                    if entry == "page":
+                        assert client.get("/api/now").status_code == 200
+                    else:
+                        app.state.refresh_pages()
+
+            # No cache clear: the next generation must ignore values the old reader wrote.
+            app.state.refresh_pages()
+            body = client.get("/api/now").json()
+            series = next(s for s in body["series"] if s["series"] == "volume_usd")
+            point = next(p for p in series["points"] if p["t"] == WINDOW_START.isoformat())
+            expected = app.state.conn.execute(
+                "SELECT sum(usd) FROM trades_as_of(?) WHERE ts >= ? AND ts < ?",
+                [AS_OF, WINDOW_START, WINDOW_START + timedelta(hours=1)],
+            ).fetchone()[0]
+            assert expected == 1_003_420
+            assert point["value"] == expected
+    finally:
+        app.state.conn.close()
+        clear_cache()
+
+
 def test_late_loaded_trade_disables_checks_on_cached_evidence(
-    market_store: Path, tmp_path: Path
+    market_store: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     contexts: list[dict[str, Any]] = []
     enabled: list[bool] = []
@@ -253,7 +311,7 @@ def test_late_loaded_trade_disables_checks_on_cached_evidence(
         answer=answer,
     )
     app = _app(market_store, snapshot_pages=True, asker_factory=lambda: asker)
-    with TestClient(app) as client:
+    with TestClient(app) as client, caplog.at_level(logging.INFO, logger="gridcase"):
         app.state.refresh_pages()
         _late_load(app, tmp_path / "raw")
         assert (
@@ -265,6 +323,7 @@ def test_late_loaded_trade_disables_checks_on_cached_evidence(
         with patch("gridcase.server.app.now_context", side_effect=AssertionError("live build")):
             body = client.post("/api/ask", json={"page": "now", "question": "Volume?"}).json()
         assert enabled == [False]
+        assert "checks_enabled=False" in caplog.text
         assert body["dropped"] == 0 and len(body["sentences"]) == 1
         assert "$20,520" in body["sentences"][0]["text"]
         assert body["new_receipts"] == []
@@ -404,6 +463,54 @@ def test_refreshes_serialize_and_publish_forward(market_store: Path) -> None:
     app.state.conn.close()
 
 
+def test_queued_cold_page_reuses_the_refresh_it_waited_for(market_store: Path) -> None:
+    from gridcase.server.app import now_payload
+
+    entered, release, queued = (threading.Event() for _ in range(3))
+
+    class ObservedLock:
+        def __init__(self) -> None:
+            self.lock = threading.Lock()
+
+        def __enter__(self) -> None:
+            if self.lock.locked():
+                queued.set()
+            self.lock.acquire()
+
+        def __exit__(self, *args: Any) -> None:
+            self.lock.release()
+
+    with patch(
+        "gridcase.server.app.threading",
+        SimpleNamespace(Lock=ObservedLock, Event=threading.Event),
+    ):
+        app = _app(market_store, snapshot_pages=True)
+
+    def slow(c: Any, at: Any) -> Any:
+        entered.set()
+        assert release.wait(10)
+        return now_payload(c, at)
+
+    try:
+        with (
+            TestClient(app) as client,
+            patch("gridcase.server.app.now_payload", side_effect=slow) as build,
+        ):
+            with ThreadPoolExecutor(2) as pool:
+                first = pool.submit(client.get, "/api/now")
+                try:
+                    assert entered.wait(10)
+                    second = pool.submit(client.get, "/api/catalog")
+                    assert queued.wait(10)  # both requests passed the empty-page check
+                finally:
+                    release.set()
+                assert first.result(timeout=10).status_code == 200
+                assert second.result(timeout=10).status_code == 200
+            assert build.call_count == 1
+    finally:
+        app.state.conn.close()
+
+
 def test_refresh_logs_page_and_context_times(
     market_store: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -445,3 +552,64 @@ def test_stage_timings_separate_model_checks_and_verifier(monkeypatch: pytest.Mo
     assert timings.model_ms == pytest.approx(50)
     assert timings.checks_ms == pytest.approx(200)
     assert timings.verify_ms == pytest.approx(30)
+
+
+def test_old_snapshot_cannot_read_new_generation_hour_cache(
+    market_store: Path, tmp_path: Path
+) -> None:
+    from gridcase.market_alarm import WatchedSeries, WatchParams, hourly
+    from gridcase.store.db import evidence_generation
+
+    clear_cache()
+    app = _app(market_store)
+    old = app.state.conn.cursor()
+    try:
+        old.execute("BEGIN TRANSACTION")
+        assert evidence_generation(old) == 0
+        _late_load(app, tmp_path / "raw")
+        series = WatchedSeries(kpi="volume_usd")
+        new = hourly(app.state.conn, series, AS_OF, WatchParams(), 6)
+        assert dict(new.raw)[WINDOW_START] == 1_003_420
+        previous = hourly(old, series, AS_OF, WatchParams(), 6)
+        assert dict(previous.raw)[WINDOW_START] == 3_420
+    finally:
+        old.close()
+        app.state.conn.close()
+        clear_cache()
+
+
+def test_autocommit_crossing_ingestion_does_not_cache_new_rows_as_old_generation(
+    market_store: Path, tmp_path: Path
+) -> None:
+    from gridcase import market_alarm as alarm
+    from gridcase.semantic.kpis import KpiQuery
+    from gridcase.store.db import evidence_generation
+
+    clear_cache()
+    app = _app(market_store)
+    old = app.state.conn.cursor()
+    query = KpiQuery(
+        kpi="volume_usd",
+        grain="hour",
+        window=(WINDOW_START, WINDOW_START + timedelta(hours=1)),
+        as_of=AS_OF,
+    )
+    series = alarm.WatchedSeries(kpi="volume_usd")
+    rows = alarm._rows
+
+    def ingest_before_query(*args: Any, **kwargs: Any) -> Any:
+        _late_load(app, tmp_path / "raw")
+        return rows(*args, **kwargs)
+
+    try:
+        old.execute("BEGIN TRANSACTION")
+        assert evidence_generation(old) == 0
+        with patch("gridcase.market_alarm._rows", side_effect=ingest_before_query):
+            fresh = alarm._hour_values(app.state.conn, query, series, AS_OF, lambda _: True)
+        assert fresh[WINDOW_START] == 1_003_420
+        previous = alarm._hour_values(old, query, series, AS_OF, lambda _: True)
+        assert previous[WINDOW_START] == 3_420
+    finally:
+        old.close()
+        app.state.conn.close()
+        clear_cache()

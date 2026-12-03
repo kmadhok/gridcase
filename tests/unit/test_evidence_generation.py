@@ -53,6 +53,9 @@ def test_gap_mark_and_metadata_ingestion_advance_generation(tmp_path: Path) -> N
         load_raw(conn, tmp_path, now=AS_OF)
         assert evidence_generation(conn) == before + 3  # removing a gap changes tool evidence
         assert conn.execute("SELECT count(*) FROM collector_gaps").fetchone() == (0,)
+        # Historical filled gaps must not cause another write on every refresh.
+        load_raw(conn, tmp_path, now=AS_OF)
+        assert evidence_generation(conn) == before + 3
         add_trades(conn, [{"ts": AS_OF, "wallet": "test", "usd": 100}])
         with httpx.Client(
             base_url="https://metadata.test",
@@ -60,5 +63,27 @@ def test_gap_mark_and_metadata_ingestion_advance_generation(tmp_path: Path) -> N
         ) as client:
             assert enrich_markets(conn, client) == 1
         assert evidence_generation(conn) == before + 4
+    finally:
+        conn.close()
+
+
+def test_hundred_historical_filled_gaps_do_not_write_again(tmp_path: Path) -> None:
+    conn = connect(tmp_path / "test.duckdb")
+    try:
+        gaps = [
+            {"from_ts": 1_790_000_000 + i * 7200, "to_ts": 1_790_003_600 + i * 7200}
+            for i in range(100)
+        ]
+        lines = "".join(json.dumps(g) + "\n" for g in gaps)
+        (tmp_path / "gaps.jsonl").write_text(lines)
+        load_raw(conn, tmp_path, now=AS_OF)
+        assert conn.execute("SELECT count(*) FROM collector_gaps").fetchone() == (100,)
+        (tmp_path / "gaps_filled.jsonl").write_text(lines)
+        load_raw(conn, tmp_path, now=AS_OF)
+        assert conn.execute("SELECT count(*) FROM collector_gaps").fetchone() == (0,)
+        generation = evidence_generation(conn)
+        for _ in range(2):
+            assert load_raw(conn, tmp_path, now=AS_OF).gaps == 0
+            assert evidence_generation(conn) == generation
     finally:
         conn.close()

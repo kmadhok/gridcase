@@ -13,6 +13,7 @@ newest-first, so an empty hour is unknown, not zero). With too little history th
 from __future__ import annotations
 
 import math
+import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -37,6 +38,7 @@ from gridcase.semantic.kpis import (
     load_kpis,
     segment_label,
 )
+from gridcase.store.db import evidence_generation
 from gridcase.tools.base import rows_hash
 
 HOUR = timedelta(hours=1)
@@ -96,21 +98,26 @@ def _gap_hours(conn: duckdb.DuckDBPyConnection, lo: datetime, hi: datetime) -> s
 # loads every 5, so an hour that ended SETTLED_AFTER ago has all its trades, unless the collector
 # was down then (it fills in later). So only hours our record covers are kept: before where it
 # is known complete and outside recorded gaps. Values are kept per store and series, and only
-# newer hours are queried. Keys include the store's file.
+# newer hours are queried within one evidence generation. Keys include the store's file and
+# the reader's generation: an old transaction may finish after ingestion invalidates hours,
+# but its writes must never be reused by a newer snapshot (or the reverse).
 SETTLED_AFTER = timedelta(hours=1)
 _MAX_CACHED = 200_000
-_cache: dict[tuple[str, str, str, datetime], float | None] = {}
+_cache: dict[tuple[str, str, str, datetime, int], float | None] = {}
+_cache_lock = threading.Lock()
 
 
 def clear_cache() -> None:
-    _cache.clear()
+    with _cache_lock:
+        _cache.clear()
 
 
 def forget_from(t: datetime) -> None:
     """Discard settled values from an hour whose raw data failed or changed, in every store."""
-    for key in list(_cache):
-        if key[3] >= t:
-            _cache.pop(key, None)
+    with _cache_lock:
+        for key in list(_cache):
+            if key[3] >= t:
+                _cache.pop(key, None)
 
 
 def _store(conn: duckdb.DuckDBPyConnection) -> str:
@@ -121,9 +128,9 @@ def _store(conn: duckdb.DuckDBPyConnection) -> str:
     return str(row[0]) if row else ""
 
 
-# One page refresh checks the same series several times at one as_of (the alarm, the Now chart,
-# the catalog's status) and no trades load meanwhile, so inside shared_reads() a query this
-# thread has already run on the store is answered from memory. Outside it every read is fresh.
+# One page refresh checks the same series several times at one as_of within a read transaction
+# (the alarm, the Now chart, the catalog's status). Inside shared_reads() a query this thread
+# has already run on that snapshot is answered from memory. Outside it every read is fresh.
 _shared: ContextVar[dict[tuple[Any, ...], list[tuple[Any, ...]]] | None] = ContextVar(
     "shared_reads", default=None
 )
@@ -159,24 +166,35 @@ def _hour_values(
 ) -> dict[datetime, float]:
     lo, hi = q.window
     key = (_store(conn), series.kpi, series.segment)
+    generation = evidence_generation(conn)
 
     def settled(h: datetime) -> bool:
         return h + HOUR + SETTLED_AFTER <= as_of and covered(h)
 
     hours = [lo + i * HOUR for i in range(int((hi - lo) / HOUR))]
-    first_missing = next((h for h in hours if not (settled(h) and (*key, h) in _cache)), hi)
-    out = {h: _cache[(*key, h)] for h in hours if h < first_missing}
+    with _cache_lock:
+        first_missing = next(
+            (h for h in hours if not (settled(h) and (*key, h, generation) in _cache)), hi
+        )
+        out = {h: _cache[(*key, h, generation)] for h in hours if h < first_missing}
     if first_missing < hi:
         fresh_q = q.model_copy(update={"window": (first_missing, hi)})
         fresh = {t: v for t, v in _rows(conn, compile_kpi(fresh_q).sql)}
-        if len(_cache) > _MAX_CACHED:
-            _cache.clear()
+        # Explicit read transactions keep this generation pinned. Autocommit callers may
+        # cross an ingestion commit between the generation read and SQL: do not cache that
+        # query under the earlier generation. Never hold the cache lock while querying SQL.
+        cacheable = evidence_generation(conn) == generation
         for h in hours:
             if h >= first_missing:
                 v = fresh.get(h)
                 out[h] = None if v is None else float(v)
-                if settled(h):
-                    _cache[(*key, h)] = out[h]
+        if cacheable:
+            with _cache_lock:
+                if len(_cache) > _MAX_CACHED:
+                    _cache.clear()
+                for h in hours:
+                    if h >= first_missing and settled(h):
+                        _cache[(*key, h, generation)] = out[h]
     return {h: v for h, v in out.items() if v is not None}
 
 

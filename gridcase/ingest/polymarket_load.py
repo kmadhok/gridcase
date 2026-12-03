@@ -113,7 +113,8 @@ def _load_gaps(conn: duckdb.DuckDBPyConnection, path: Path, filled_path: Path) -
     """Record the collector's gaps, except those later filled from the feed's history
     (gaps_filled.jsonl), which are removed if already recorded."""
     filled = {_span(g) for g in _gap_lines(filled_path)}
-    for lo, hi in filled:
+    existing = set(conn.execute("SELECT gap_from, gap_to FROM collector_gaps").fetchall())
+    for lo, hi in filled & existing:
         write_evidence(
             conn, "DELETE FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi]
         )
@@ -122,13 +123,11 @@ def _load_gaps(conn: duckdb.DuckDBPyConnection, path: Path, filled_path: Path) -
         lo, hi = _span(g)
         if (lo, hi) in filled:
             continue
-        exists = conn.execute(
-            "SELECT count(*) FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi]
-        ).fetchone()
-        if exists and exists[0]:
+        if (lo, hi) in existing:
             continue
         detected = _naive_utc(g["detected_at"]) if g.get("detected_at") else None
         write_evidence(conn, "INSERT INTO collector_gaps VALUES (?, ?, ?)", [lo, hi, detected])
+        existing.add((lo, hi))
         added += 1
     return added
 
