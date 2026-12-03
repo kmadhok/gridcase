@@ -56,6 +56,13 @@ describe("Explore state", () => {
 });
 
 describe("ExploreView", () => {
+  it("shows the chart rate-limit message even when the text has no HTTP code", async () => {
+    mockApi({ ...BASE, "/api/explore/series": () => ({ status: 429, body: { detail: "Too many chart requests; please wait a few minutes." } }) });
+    render(<ExploreView />);
+    expect(await screen.findByText("Too many chart requests; please wait a few minutes.")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load this chart just now.")).not.toBeInTheDocument();
+  });
+
   it("hides the band legend and explains when no range exists", async () => {
     mockApi({ ...BASE, "/api/explore/series": () => ({ body: { ...CHART, points: CHART.points.map((p) => ({ ...p, usual: null, low: null, high: null })) } }) });
     render(<ExploreView query="kpi=volume_usd" />);

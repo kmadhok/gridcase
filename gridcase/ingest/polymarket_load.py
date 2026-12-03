@@ -27,6 +27,7 @@ import yaml
 
 from gridcase.config import ONTOLOGY_DIR
 from gridcase.market_alarm import forget_from
+from gridcase.store.db import write_evidence
 
 log = logging.getLogger("gridcase")
 
@@ -76,7 +77,8 @@ def _load_file(
         [str(path)],
     )
     before = conn.execute("SELECT count(*) FROM trades").fetchone()
-    conn.execute(
+    write_evidence(
+        conn,
         """
         INSERT INTO trades
         SELECT trade_id, ts, wallet, side, size, price, usd, asset, condition_id, market_slug,
@@ -86,7 +88,7 @@ def _load_file(
           AND trade_id NOT IN (
               SELECT t.trade_id FROM trades t
               WHERE t.ts BETWEEN (SELECT min(ts) FROM staged) AND (SELECT max(ts) FROM staged))
-        """
+        """,
     )
     after = conn.execute("SELECT count(*) FROM trades").fetchone()
     span = conn.execute("SELECT min(ts), max(ts) FROM staged").fetchone()
@@ -112,7 +114,9 @@ def _load_gaps(conn: duckdb.DuckDBPyConnection, path: Path, filled_path: Path) -
     (gaps_filled.jsonl), which are removed if already recorded."""
     filled = {_span(g) for g in _gap_lines(filled_path)}
     for lo, hi in filled:
-        conn.execute("DELETE FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi])
+        write_evidence(
+            conn, "DELETE FROM collector_gaps WHERE gap_from = ? AND gap_to = ?", [lo, hi]
+        )
     added = 0
     for g in _gap_lines(path):
         lo, hi = _span(g)
@@ -124,7 +128,7 @@ def _load_gaps(conn: duckdb.DuckDBPyConnection, path: Path, filled_path: Path) -
         if exists and exists[0]:
             continue
         detected = _naive_utc(g["detected_at"]) if g.get("detected_at") else None
-        conn.execute("INSERT INTO collector_gaps VALUES (?, ?, ?)", [lo, hi, detected])
+        write_evidence(conn, "INSERT INTO collector_gaps VALUES (?, ?, ?)", [lo, hi, detected])
         added += 1
     return added
 
@@ -185,7 +189,7 @@ def load_raw(
     ).fetchone()
     if mark is not None and (last is None or last[0] != mark):
         loaded_at = now or datetime.now(UTC).replace(tzinfo=None)
-        conn.execute("INSERT INTO collector_marks VALUES (?, ?)", [mark, loaded_at])
+        write_evidence(conn, "INSERT INTO collector_marks VALUES (?, ?)", [mark, loaded_at])
     return LoadResult(files, new, gaps, span, failed_from)
 
 
@@ -274,7 +278,8 @@ def _enrich(
             event_title, tags = tags_of.get(slug or "", ("", []))
             question = m.get("question") or trade_title or ""
             category = categorize(tags, f"{event_title} {question}")
-            conn.execute(
+            write_evidence(
+                conn,
                 "INSERT OR REPLACE INTO markets VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [cid, question, slug, event_title, category, "|".join(tags), now],
             )

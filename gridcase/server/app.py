@@ -56,7 +56,7 @@ from gridcase.planner.llm import LLM, AnthropicLLM, FakeLLM
 from gridcase.semantic.kpis import load_kpis, parse_segment
 from gridcase.server.scheduler import drain_scheduled
 from gridcase.server.tasks import TaskRegistry
-from gridcase.store.db import connect
+from gridcase.store.db import connect, evidence_generation
 from gridcase.tools.base import run_tool
 from gridcase.tools.registry import TOOL_INPUTS, TOOL_NAMES
 from gridcase.trace import read_trace
@@ -64,6 +64,7 @@ from gridcase.trace import read_trace
 log = logging.getLogger("gridcase")
 WEB_DIST = config.ROOT / "web" / "dist"
 DIGEST_SETTLE = timedelta(minutes=30)  # the last trades of the day are collected by then
+ASK_CONTEXT_MAX_AGE = timedelta(minutes=15)
 
 
 class DbtDocsFiles(StaticFiles):
@@ -345,30 +346,57 @@ def create_app(
     # request in between is served the stored result. The last snapshot is kept in the store,
     # so a restart serves it at once while the background recomputes.
     pages: dict[str, Any] = {}
-    now_ask: tuple[datetime, dict[str, Any], dict[str, Receipt]] | None = None
+    now_ask: tuple[datetime, int, dict[str, Any], dict[str, Receipt]] | None = None
     pages_lock = threading.Lock()
+    refresh_lock = threading.Lock()
     if snapshot_pages:
         for name, body in conn.execute("SELECT name, body FROM page_snapshots").fetchall():
             pages[name] = json.loads(body)
 
     def refresh_pages() -> None:
         nonlocal now_ask
-        at = now()
-        c = cur()
-        try:
-            with shared_reads():  # both pages check the same series at the same moment
-                fresh = {"now": now_payload(c, at), "catalog": jsonable_encoder(catalog(c, at))}
-                ctx, receipts = now_context(c, at)
-            for name, body in fresh.items():
-                c.execute(
-                    "INSERT OR REPLACE INTO page_snapshots VALUES (?, ?, ?)",
-                    [name, at, json.dumps(body, separators=(",", ":"))],
+        # Include timestamp capture, persistence and publication: a queued refresh cannot
+        # publish an older timestamp after a newer refresh finishes.
+        with refresh_lock:
+            start = time.perf_counter()
+            pages_ms = ask_context_ms = 0.0
+            at = now()
+            c = cur()
+            cached = None
+            try:
+                c.execute("BEGIN TRANSACTION")
+                generation = evidence_generation(c)  # anchors the DuckDB read snapshot
+                with shared_reads():
+                    stage = time.perf_counter()
+                    fresh = {"now": now_payload(c, at), "catalog": jsonable_encoder(catalog(c, at))}
+                    pages_ms = (time.perf_counter() - stage) * 1000
+                    stage = time.perf_counter()
+                    try:
+                        ctx, receipts = now_context(c, at)
+                        cached = (at, generation, ctx, receipts)
+                    except Exception:  # the pages remain useful when ask evidence fails
+                        log.warning(
+                            "ask context refresh failed; questions will build live", exc_info=True
+                        )
+                    finally:
+                        ask_context_ms = (time.perf_counter() - stage) * 1000
+                c.execute("COMMIT")
+                for name, body in fresh.items():
+                    c.execute(
+                        "INSERT OR REPLACE INTO page_snapshots VALUES (?, ?, ?)",
+                        [name, at, json.dumps(body, separators=(",", ":"))],
+                    )
+                with pages_lock:
+                    pages.update(fresh)
+                    now_ask = cached
+            finally:
+                c.close()  # also rolls back any failed read transaction
+                log.info(
+                    "refresh_pages timing pages_ms=%.3f ask_context_ms=%.3f total_ms=%.3f",
+                    pages_ms,
+                    ask_context_ms,
+                    (time.perf_counter() - start) * 1000,
                 )
-        finally:
-            c.close()
-        with pages_lock:
-            pages.update(fresh)
-            now_ask = (at, ctx, receipts)
 
     def page(name: str, build: Callable[[], Any]) -> Any:
         if not snapshot_pages:
@@ -686,11 +714,17 @@ def create_app(
                 context_start = time.perf_counter()
                 with pages_lock:
                     cached = now_ask if snapshot_pages else None
+                if cached is not None and now() - cached[0] > ASK_CONTEXT_MAX_AGE:
+                    cached = None
+                c.execute("BEGIN TRANSACTION")
+                generation = evidence_generation(c)
+                checks_enabled = True
                 if cached is None:
                     at = now()
                     ctx, receipts = now_context(c, at)
                 else:
-                    at, ctx, receipts = cached
+                    at, cached_generation, ctx, receipts = cached
+                    checks_enabled = generation == cached_generation
                     context_source = "snapshot"
                 context_ms = (time.perf_counter() - context_start) * 1000
                 res = answer_question(
@@ -698,7 +732,7 @@ def create_app(
                     req.question,
                     context=ctx,
                     receipts=receipts,
-                    run_check=checker_at(c, at),
+                    run_check=checker_at(c, at) if checks_enabled else None,
                     timings=timings,
                 )
         finally:

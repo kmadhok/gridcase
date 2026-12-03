@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import logging
-from datetime import timedelta
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -15,8 +19,9 @@ from gridcase.ask.context import now_context
 from gridcase.ask.llm import FakeAsker
 from gridcase.ask.schema import Answer
 from gridcase.explain.schema import Claim
+from gridcase.ingest.polymarket_load import load_raw
 from gridcase.server.app import create_app
-from tests.polymarket_synth import AS_OF, WINDOW_START, add_trades
+from tests.polymarket_synth import AS_OF, WINDOW_START
 
 
 def _app(store: Path, **kwargs: Any) -> Any:
@@ -83,10 +88,6 @@ def test_warm_ask_reuses_context_and_pins_checks_to_snapshot(market_store: Path)
             assert build.call_count == 1
             cached = build.call_args.args[1]
         clock[0] += timedelta(minutes=5)
-        add_trades(
-            app.state.conn,
-            [{"ts": WINDOW_START, "wallet": "late", "usd": 1_000_000, "collected_at": clock[0]}],
-        )
         with patch("gridcase.server.app.now_context", side_effect=AssertionError("live build")):
             for _ in range(2):
                 response = client.post("/api/ask", json={"page": "now", "question": "Volume?"})
@@ -132,7 +133,9 @@ def test_ask_logs_stage_times_without_question(
     app.state.conn.close()
 
 
-def test_failed_refresh_keeps_previous_page_and_ask_together(market_store: Path) -> None:
+def test_context_failure_publishes_pages_and_clears_ask_cache(
+    market_store: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     clock = [AS_OF]
     seen: list[str] = []
 
@@ -152,23 +155,263 @@ def test_failed_refresh_keeps_previous_page_and_ask_together(market_store: Path)
     )
     with TestClient(app) as client:
         app.state.refresh_pages()
-        before = client.get("/api/now").json()
         clock[0] += timedelta(minutes=5)
         with patch("gridcase.server.app.now_context", side_effect=RuntimeError("refresh failed")):
-            with pytest.raises(RuntimeError, match="refresh failed"):
-                app.state.refresh_pages()
+            app.state.refresh_pages()
+        assert "ask context refresh failed" in caplog.text
+        assert client.get("/api/now").json()["as_of"] == clock[0].isoformat()
+        assert client.get("/api/catalog").json()["as_of"] == clock[0].isoformat()
+        assert app.state.conn.execute("SELECT DISTINCT as_of FROM page_snapshots").fetchall() == [
+            (clock[0],)
+        ]
+        with patch("gridcase.server.app.now_context", wraps=now_context) as build:
             assert (
                 client.post("/api/ask", json={"page": "now", "question": "Volume?"}).status_code
                 == 200
             )
-        assert seen == [AS_OF.isoformat()]
-        assert client.get("/api/now").json() == before
+            build.assert_called_once()
+        assert seen == [clock[0].isoformat()]
         app.state.refresh_pages()
         assert (
             client.post("/api/ask", json={"page": "now", "question": "Volume?"}).status_code == 200
         )
         assert seen[-1] == clock[0].isoformat()
         assert client.get("/api/now").json()["as_of"] == seen[-1]
+    app.state.conn.close()
+
+
+def _late_load(app: Any, root: Path) -> None:
+    path = root / "trades" / "late.jsonl.gz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt") as f:
+        f.write(
+            json.dumps(
+                {
+                    "proxyWallet": "late",
+                    "side": "BUY",
+                    "asset": "m1-yes",
+                    "conditionId": "m1",
+                    "size": 2_000_000,
+                    "price": 0.5,
+                    "timestamp": int(WINDOW_START.replace(tzinfo=UTC).timestamp()),
+                    "title": "A late trade",
+                    "slug": "slug",
+                    "eventSlug": "ev",
+                    "outcome": "Yes",
+                    "transactionHash": "late",
+                    "collected_at": (AS_OF - timedelta(minutes=1)).isoformat() + "+00:00",
+                }
+            )
+            + "\n"
+        )
+    c = app.state.conn.cursor()
+    try:
+        c.execute("SET TimeZone = 'UTC'")
+        assert load_raw(c, root).new == 1
+    finally:
+        c.close()
+
+
+def test_late_loaded_trade_disables_checks_on_cached_evidence(
+    market_store: Path, tmp_path: Path
+) -> None:
+    contexts: list[dict[str, Any]] = []
+    enabled: list[bool] = []
+
+    class RecordingAsker(FakeAsker):
+        def ask(
+            self, question: str, context: dict[str, Any], run_check: Any, checks_enabled: bool
+        ) -> Any:
+            contexts.append(context)
+            enabled.append(checks_enabled)
+            return super().ask(question, context, run_check, checks_enabled)
+
+    def answer(ran: list[Any]) -> Answer:
+        rec = contexts[-1]["evidence"][0]
+        claims = [
+            Claim(text=f"Volume was ${rec['output']['now']:,.0f}.", receipt_ids=[rec["cite_as"]])
+        ]
+        claims.extend(
+            Claim(text=f"Volume was ${r.output['now']:,.0f}.", receipt_ids=[r.receipt_id])
+            for r in ran
+        )
+        return Answer(sentences=claims)
+
+    asker = RecordingAsker(
+        checks=[
+            (
+                "kpi.compare",
+                {
+                    "kpi": "volume_usd",
+                    "window": {
+                        "start": WINDOW_START.isoformat(),
+                        "end": AS_OF.replace(minute=0).isoformat(),
+                    },
+                },
+            )
+        ],
+        answer=answer,
+    )
+    app = _app(market_store, snapshot_pages=True, asker_factory=lambda: asker)
+    with TestClient(app) as client:
+        app.state.refresh_pages()
+        _late_load(app, tmp_path / "raw")
+        assert (
+            app.state.conn.execute(
+                "SELECT sum(usd) FROM trades_as_of(?) WHERE ts >= ?", [AS_OF, WINDOW_START]
+            ).fetchone()[0]
+            > 1_000_000
+        )
+        with patch("gridcase.server.app.now_context", side_effect=AssertionError("live build")):
+            body = client.post("/api/ask", json={"page": "now", "question": "Volume?"}).json()
+        assert enabled == [False]
+        assert body["dropped"] == 0 and len(body["sentences"]) == 1
+        assert "$20,520" in body["sentences"][0]["text"]
+        assert body["new_receipts"] == []
+        app.state.refresh_pages()
+        body = client.post("/api/ask", json={"page": "now", "question": "Volume?"}).json()
+        assert enabled == [False, True]
+        assert body["dropped"] == 0 and len(body["new_receipts"]) == 1
+        assert len(body["sentences"]) == 2
+        assert all("$1,020,520" in sentence["text"] for sentence in body["sentences"])
+    app.state.conn.close()
+
+
+def test_ingestion_during_question_cannot_change_its_check_snapshot(
+    market_store: Path, tmp_path: Path
+) -> None:
+    def answer(ran: list[Any]) -> Answer:
+        rec = ran[0]
+        assert rec.output["now"] == 20_520
+        return Answer(sentences=[Claim(text="Volume was $20,520.", receipt_ids=[rec.receipt_id])])
+
+    class IngestingAsker(FakeAsker):
+        def ask(
+            self, question: str, context: dict[str, Any], run_check: Any, checks_enabled: bool
+        ) -> Any:
+            assert checks_enabled
+            _late_load(app, tmp_path / "raw")
+            return super().ask(question, context, run_check, checks_enabled)
+
+    asker = IngestingAsker(
+        checks=[
+            (
+                "kpi.compare",
+                {
+                    "kpi": "volume_usd",
+                    "window": {
+                        "start": WINDOW_START.isoformat(),
+                        "end": AS_OF.replace(minute=0).isoformat(),
+                    },
+                },
+            )
+        ],
+        answer=answer,
+    )
+    app = _app(market_store, snapshot_pages=True, asker_factory=lambda: asker)
+    with TestClient(app) as client:
+        app.state.refresh_pages()
+        body = client.post("/api/ask", json={"page": "now", "question": "Volume?"}).json()
+        assert body["dropped"] == 0 and len(body["new_receipts"]) == 1
+        assert body["sentences"][0]["text"] == "Volume was $20,520."
+    app.state.conn.close()
+
+
+@pytest.mark.parametrize("age_s, live", [(900, False), (901, True)])
+def test_ask_snapshot_expires_after_fifteen_minutes(
+    market_store: Path, age_s: int, live: bool
+) -> None:
+    clock = [AS_OF]
+    app = create_app(
+        db_path=market_store,
+        token="test",
+        drain_interval_s=None,
+        clock=lambda: clock[0],
+        snapshot_pages=True,
+        asker_factory=lambda: FakeAsker(answer=lambda _: Answer(sentences=[])),
+    )
+    with TestClient(app) as client:
+        app.state.refresh_pages()
+        clock[0] += timedelta(seconds=age_s)
+        with patch("gridcase.server.app.now_context", wraps=now_context) as build:
+            assert (
+                client.post("/api/ask", json={"page": "now", "question": "Volume?"}).status_code
+                == 200
+            )
+        assert build.call_count == int(live)
+    app.state.conn.close()
+
+
+def test_refreshes_serialize_and_publish_forward(market_store: Path) -> None:
+    from gridcase.server.app import now_payload
+
+    clock = [AS_OF]
+    seen: list[str] = []
+
+    class RecordingAsker(FakeAsker):
+        def ask(self, question: str, context: dict[str, Any], *args: Any) -> Any:
+            seen.append(context["point_in_time"])
+            return super().ask(question, context, *args)
+
+    entered, release, second_started, newer_entered = (threading.Event() for _ in range(4))
+    app = create_app(
+        db_path=market_store,
+        token="test",
+        drain_interval_s=None,
+        clock=lambda: clock[0],
+        snapshot_pages=True,
+        asker_factory=lambda: RecordingAsker(answer=lambda _: Answer(sentences=[])),
+    )
+
+    def slow(c: Any, at: Any) -> Any:
+        if at == AS_OF:
+            entered.set()
+            assert release.wait(10)
+        else:
+            newer_entered.set()
+        return now_payload(c, at)
+
+    def second() -> None:
+        second_started.set()
+        app.state.refresh_pages()
+
+    with TestClient(app) as client, patch("gridcase.server.app.now_payload", side_effect=slow):
+        with ThreadPoolExecutor(2) as pool:
+            first = pool.submit(app.state.refresh_pages)
+            assert entered.wait(10)
+            clock[0] += timedelta(minutes=5)
+            later = pool.submit(second)
+            try:
+                assert second_started.wait(10)
+                assert not newer_entered.wait(0.2)
+            finally:
+                release.set()
+            first.result(timeout=10)
+            later.result(timeout=10)
+        assert client.get("/api/now").json()["as_of"] == clock[0].isoformat()
+        with patch("gridcase.server.app.now_context", side_effect=AssertionError("live build")):
+            assert (
+                client.post("/api/ask", json={"page": "now", "question": "Volume?"}).status_code
+                == 200
+            )
+        assert seen == [clock[0].isoformat()]
+        assert (
+            app.state.conn.execute(
+                "SELECT as_of FROM page_snapshots WHERE name = 'now'"
+            ).fetchone()[0]
+            == clock[0]
+        )
+    app.state.conn.close()
+
+
+def test_refresh_logs_page_and_context_times(
+    market_store: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = _app(market_store, snapshot_pages=True)
+    with TestClient(app), caplog.at_level(logging.INFO, logger="gridcase"):
+        app.state.refresh_pages()
+    timing = next(r.message for r in caplog.records if "refresh_pages timing" in r.message)
+    assert all(f"{key}=" in timing for key in ("pages_ms", "ask_context_ms", "total_ms"))
     app.state.conn.close()
 
 

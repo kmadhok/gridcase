@@ -144,7 +144,7 @@ async function ask(target: AskTarget, question: string): Promise<AskResponse> {
   const body = "caseId" in target ? { case_id: target.caseId, question } : { page: target.page, question };
   return requestJson<AskResponse>(`${API}/ask`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-  }, "That question took too long to answer. Please try again in a minute.");
+  }, true);
 }
 
 export interface CatalogKpi {
@@ -234,34 +234,58 @@ export interface ExploreTask {
 // Finish before the public proxy's roughly 100-second deadline, including body reads.
 const REQUEST_TIMEOUT_MS = 90_000;
 const REQUEST_ERROR = "We couldn't complete that request. Please try again in a minute.";
+const QUESTION_SLOW = "That question took too long to answer. Please try again in a minute.";
+const QUESTION_ERROR = "Couldn't answer that just now. Please try again.";
 
-async function requestJson<T>(url: string, init?: RequestInit, friendly = REQUEST_ERROR): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+export class ApiError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function requestJson<T>(url: string, init?: RequestInit, question = false): Promise<T> {
+  // Only model-backed question calls have a deadline; page/data loads keep their behavior.
+  const controller = question ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+  const generic = question ? QUESTION_ERROR : REQUEST_ERROR;
+  const slow = question ? QUESTION_SLOW : REQUEST_ERROR;
   try {
     let response: Response;
     let data: unknown;
     try {
-      response = await fetch(url, { ...init, signal: controller.signal });
+      response = await fetch(url, controller ? { ...init, signal: controller.signal } : init);
+    } catch (e) {
+      const timedOut = controller?.signal.aborted || (e instanceof Error && ["AbortError", "TimeoutError"].includes(e.name));
+      throw new ApiError(timedOut ? slow : generic);
+    }
+    try {
       data = await response.json();
     } catch {
-      throw new Error(friendly);
+      throw new ApiError(slow, response.status);
     }
     if (!response.ok) {
-      // Keep the server's useful validation/rate-limit messages. Gateway failures are generic.
       const detail = data && typeof data === "object" && "detail" in data ? data.detail : null;
-      throw new Error(response.status < 500 && typeof detail === "string" ? detail : friendly);
+      const message = response.status === 429 && typeof detail === "string"
+        ? detail
+        : question
+          ? ([502, 503, 504].includes(response.status) ? slow : generic)
+          : (response.status < 500 && typeof detail === "string" ? detail : generic);
+      throw new ApiError(message, response.status);
     }
     return data as T;
   } finally {
-    clearTimeout(timeout);
+    if (timeout !== null) clearTimeout(timeout);
   }
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+async function post<T>(url: string, body: unknown, question = false): Promise<T> {
   return requestJson<T>(url, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-  });
+  }, question);
 }
 
 async function get<T>(url: string): Promise<T> {
@@ -320,7 +344,7 @@ export const api = {
   ask,
   exploreSeries: (kpi: string, segment: string, hours: number) =>
     get<SeriesView>(`${API}/explore/series?${new URLSearchParams({ kpi, segment, hours: String(hours) })}`),
-  exploreAsk: (body: ExploreAskBody) => post<ExploreAskResponse>(`${API}/explore/ask`, body),
+  exploreAsk: (body: ExploreAskBody) => post<ExploreAskResponse>(`${API}/explore/ask`, body, true),
   exploreInvestigate: (body: { kpi: string; filters: ExploreFilterIn[]; hour: string }) =>
     post<ExploreStart>(`${API}/explore/investigate`, body),
   exploreTask: (id: string) => get<ExploreTask>(`${API}/explore/investigations/${encodeURIComponent(id)}`),

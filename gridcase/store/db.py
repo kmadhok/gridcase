@@ -48,3 +48,25 @@ def one(conn: duckdb.DuckDBPyConnection, sql: str, params: Sequence[Any] = ()) -
     if row is None:
         raise LookupError(f"no row for: {sql}")
     return tuple(row)
+
+
+def evidence_generation(conn: duckdb.DuckDBPyConnection) -> int:
+    """The committed evidence revision visible to this connection's transaction."""
+    return int(one(conn, "SELECT generation FROM evidence_generation WHERE singleton")[0])
+
+
+def write_evidence(conn: duckdb.DuckDBPyConnection, sql: str, params: Sequence[Any] = ()) -> None:
+    """Mutate trades, markets, gaps or marks and advance their revision in one commit.
+
+    All ingestion writes to these tables must use this helper. Collection timestamps are
+    retained by late loads, so they cannot serve as a store revision. Even a no-op write
+    conservatively advances the revision. Call outside an existing transaction.
+    """
+    conn.execute("BEGIN TRANSACTION")
+    try:
+        conn.execute(sql, list(params))
+        conn.execute("UPDATE evidence_generation SET generation = generation + 1")
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
