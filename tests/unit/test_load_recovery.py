@@ -63,13 +63,13 @@ def values(db: duckdb.DuckDBPyConnection) -> alarm.Hourly:
 
 
 def test_forget_from_tolerates_keys_vanishing(monkeypatch: pytest.MonkeyPatch) -> None:
-    class ClearingCache(dict[tuple[str, str, str, datetime, int], float | None]):
-        def __iter__(self) -> Iterator[tuple[str, str, str, datetime, int]]:
+    class ClearingCache(dict[tuple[str, str, str, datetime], tuple[int, float | None]]):
+        def __iter__(self) -> Iterator[tuple[str, str, str, datetime]]:
             keys = list(super().__iter__())
             self.clear()  # another refresh cleared these after iteration took its snapshot
             return iter(keys)
 
-    cache = ClearingCache({("store", "volume_usd", "all", HOUR, 0): 5.0})
+    cache = ClearingCache({("store", "volume_usd", "all", HOUR): (0, 5.0)})
     monkeypatch.setattr(alarm, "_cache", cache)
     alarm.forget_from(HOUR)
     assert cache == {}
@@ -165,7 +165,7 @@ def test_forget_from_evicts_all_stores_and_series_but_preserves_earlier_hours() 
     for store in ("one", "two"):
         for series in ("trades", "volume_usd"):
             for hour in (before, HOUR, HOUR + timedelta(hours=1)):
-                alarm._cache[(store, series, "all", hour, 0)] = 1
+                alarm._cache[(store, series, "all", hour)] = (0, 1.0)
     try:
         alarm.forget_from(HOUR)
         assert len(alarm._cache) == 4

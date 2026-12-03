@@ -77,6 +77,7 @@ def _load_file(
         [str(path)],
     )
     before = conn.execute("SELECT count(*) FROM trades").fetchone()
+    span = conn.execute("SELECT min(ts), max(ts) FROM staged").fetchone()
     write_evidence(
         conn,
         """
@@ -89,9 +90,9 @@ def _load_file(
               SELECT t.trade_id FROM trades t
               WHERE t.ts BETWEEN (SELECT min(ts) FROM staged) AND (SELECT max(ts) FROM staged))
         """,
+        invalidate_from=span[0] if span else None,
     )
     after = conn.execute("SELECT count(*) FROM trades").fetchone()
-    span = conn.execute("SELECT min(ts), max(ts) FROM staged").fetchone()
     conn.execute("DROP TABLE staged")
     new = int(after[0] if after else 0) - int(before[0] if before else 0)
     return new, (span if span and span[0] is not None else None)
@@ -223,7 +224,9 @@ def _enrich(
     `markets`. Returns markets added, and whether a lookup failed and left some for later."""
     todo = conn.execute(
         f"""
-        SELECT t.condition_id, any_value(t.event_slug), any_value(t.title)
+        SELECT t.condition_id, any_value(t.event_slug), any_value(t.title),
+               (SELECT min(history.ts) FROM trades history
+                WHERE history.condition_id = t.condition_id)
         FROM trades t LEFT JOIN markets m USING (condition_id)
         WHERE m.condition_id IS NULL{" AND t.ts BETWEEN ? AND ?" if span else ""}
         GROUP BY 1 ORDER BY 1
@@ -238,7 +241,7 @@ def _enrich(
         found: dict[str, Any] = {}
         try:
             for closed in ("false", "true"):  # the API returns open markets unless asked
-                missing = [c for c, _, _ in batch if c not in found]
+                missing = [c for c, _, _, _ in batch if c not in found]
                 if not missing:
                     break
                 resp = client.get(
@@ -253,7 +256,7 @@ def _enrich(
             failed = True
             continue
         event_of: dict[str, str | None] = {}
-        for cid, trade_event, _ in batch:
+        for cid, trade_event, _, _ in batch:
             events = (found.get(cid) or {}).get("events") or []
             event_of[cid] = (events[0].get("slug") if events else None) or trade_event
         slugs = sorted({s for s in event_of.values() if s})
@@ -271,7 +274,7 @@ def _enrich(
             log.warning("event lookup failed: %s", err)
             failed = True
             continue
-        for cid, _, trade_title in batch:
+        for cid, _, trade_title, first_trade in batch:
             m = found.get(cid) or {}
             slug = event_of[cid]
             event_title, tags = tags_of.get(slug or "", ("", []))
@@ -281,6 +284,7 @@ def _enrich(
                 conn,
                 "INSERT OR REPLACE INTO markets VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [cid, question, slug, event_title, category, "|".join(tags), now],
+                invalidate_from=first_trade,
             )
             added += 1
     return added, failed

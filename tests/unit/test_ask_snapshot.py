@@ -7,7 +7,7 @@ import json
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -183,7 +183,7 @@ def test_context_failure_publishes_pages_and_clears_ask_cache(
     app.state.conn.close()
 
 
-def _late_load(app: Any, root: Path) -> None:
+def _late_raw(root: Path, at: datetime = WINDOW_START) -> None:
     path = root / "trades" / "late.jsonl.gz"
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, "wt") as f:
@@ -196,7 +196,7 @@ def _late_load(app: Any, root: Path) -> None:
                     "conditionId": "m1",
                     "size": 2_000_000,
                     "price": 0.5,
-                    "timestamp": int(WINDOW_START.replace(tzinfo=UTC).timestamp()),
+                    "timestamp": int(at.replace(tzinfo=UTC).timestamp()),
                     "title": "A late trade",
                     "slug": "slug",
                     "eventSlug": "ev",
@@ -207,6 +207,10 @@ def _late_load(app: Any, root: Path) -> None:
             )
             + "\n"
         )
+
+
+def _late_load(app: Any, root: Path) -> None:
+    _late_raw(root)
     c = app.state.conn.cursor()
     try:
         c.execute("SET TimeZone = 'UTC'")
@@ -612,4 +616,207 @@ def test_autocommit_crossing_ingestion_does_not_cache_new_rows_as_old_generation
     finally:
         old.close()
         app.state.conn.close()
+        clear_cache()
+
+
+@pytest.mark.parametrize("mutation", ["no-op", "unrelated", "ordinary-load"])
+def test_hour_cache_reuses_settled_hours_across_generation_bumps(
+    market_store: Path, tmp_path: Path, mutation: str
+) -> None:
+    import httpx
+
+    from gridcase import market_alarm as alarm
+    from gridcase.ingest import polymarket_load as loader
+    from gridcase.semantic.kpis import compile_kpi
+    from gridcase.store.db import write_evidence
+
+    clear_cache()
+    app = _app(market_store)
+    series = alarm.WatchedSeries(kpi="volume_usd")
+    try:
+        first = alarm.hourly(app.state.conn, series, AS_OF, alarm.WatchParams(), 6)
+        # Warm twice, then advance the store revision without invalidating any hours.
+        alarm.hourly(app.state.conn, series, AS_OF, alarm.WatchParams(), 6)
+        if mutation == "no-op":
+            write_evidence(app.state.conn, "DELETE FROM trades WHERE false")
+        elif mutation == "unrelated":
+            write_evidence(
+                app.state.conn,
+                "INSERT INTO collector_marks VALUES (?, ?)",
+                [AS_OF, AS_OF],
+            )
+        else:
+            _late_raw(tmp_path / "raw", at=AS_OF - timedelta(minutes=5))
+            with httpx.Client(
+                transport=httpx.MockTransport(lambda _: httpx.Response(200, json=[]))
+            ) as client:
+                loader.refresh(app.state.conn, tmp_path / "raw", client)
+        with patch("gridcase.market_alarm.compile_kpi", wraps=compile_kpi) as compile_query:
+            after = alarm.hourly(app.state.conn, series, AS_OF, alarm.WatchParams(), 6)
+        assert after.raw == first.raw
+        assert compile_query.call_count == 2  # audit query, then only the unsettled tail
+        assert compile_query.call_args.args[0].window == (
+            AS_OF.replace(minute=0) - timedelta(hours=1),
+            AS_OF.replace(minute=0),
+        )
+    finally:
+        app.state.conn.close()
+        clear_cache()
+
+
+def test_new_reader_in_commit_to_forget_window_cannot_reuse_old_hour(
+    market_store: Path, tmp_path: Path
+) -> None:
+    import httpx
+
+    from gridcase import market_alarm as alarm
+    from gridcase.ingest import polymarket_load as loader
+    from gridcase.semantic.kpis import KpiQuery
+    from gridcase.store.db import evidence_generation
+
+    clear_cache()
+    app = _app(market_store)
+    old = app.state.conn.cursor()
+    query = KpiQuery(
+        kpi="volume_usd",
+        grain="hour",
+        window=(WINDOW_START, WINDOW_START + timedelta(hours=1)),
+        as_of=AS_OF,
+    )
+    series = alarm.WatchedSeries(kpi="volume_usd")
+    original_load = loader.load_raw
+    observed: list[float] = []
+
+    def committed_but_not_forgotten(*args: Any, **kwargs: Any) -> Any:
+        loaded = original_load(*args, **kwargs)
+        assert evidence_generation(app.state.conn) == 1
+        assert dict(old_hour())[WINDOW_START] == 3_420
+        # The transaction was pinned before ingestion, but its query finishes after COMMIT.
+        # No post-load forget_from has run yet, including for this new autocommit reader.
+        observed.append(old_hour(app.state.conn)[WINDOW_START])
+        return loaded
+
+    def old_hour(conn: Any = old) -> Any:
+        return alarm._hour_values(conn, query, series, AS_OF, lambda _: True)
+
+    try:
+        old.execute("BEGIN TRANSACTION")
+        assert evidence_generation(old) == 0
+        assert old_hour()[WINDOW_START] == 3_420  # inserted before the invalidating commit
+        _late_raw(tmp_path / "raw")
+        with (
+            patch.object(loader, "load_raw", side_effect=committed_but_not_forgotten),
+            patch.object(loader, "_enrich", return_value=(0, False)),
+            httpx.Client(
+                transport=httpx.MockTransport(lambda _: httpx.Response(200, json=[]))
+            ) as client,
+        ):
+            loader.refresh(app.state.conn, tmp_path / "raw", client)
+        assert observed == [1_003_420]
+    finally:
+        old.close()
+        app.state.conn.close()
+        clear_cache()
+
+
+def test_hour_cache_and_watermarks_stay_bounded_without_reviving_old_readers(
+    market_store: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gridcase import market_alarm as alarm
+    from gridcase.semantic.kpis import KpiQuery
+    from gridcase.store.db import evidence_generation, write_evidence
+
+    clear_cache()
+    app = _app(market_store)
+    old = app.state.conn.cursor()
+    query = KpiQuery(
+        kpi="volume_usd",
+        grain="hour",
+        window=(WINDOW_START, WINDOW_START + timedelta(hours=1)),
+        as_of=AS_OF,
+    )
+    series = alarm.WatchedSeries(kpi="volume_usd")
+    monkeypatch.setattr(alarm, "_MAX_CACHED", 2)
+    monkeypatch.setattr(alarm, "_MAX_WATERMARKS", 2, raising=False)
+    try:
+        old.execute("BEGIN TRANSACTION")
+        assert evidence_generation(old) == 0
+        alarm._hour_values(old, query, series, AS_OF, lambda _: True)
+        _late_load(app, tmp_path / "raw")
+        for offset in range(1, 5):
+            write_evidence(
+                app.state.conn,
+                "DELETE FROM trades WHERE false",
+                invalidate_from=WINDOW_START + timedelta(hours=offset),
+            )
+        alarm.hourly(app.state.conn, series, AS_OF, alarm.WatchParams(), 6)
+        assert len(alarm._cache) <= 2
+        assert sum(map(len, alarm._watermarks.values())) <= 2
+        with patch("gridcase.market_alarm._rows", wraps=alarm._rows) as rows:
+            assert (
+                alarm._hour_values(old, query, series, AS_OF, lambda _: True)[WINDOW_START] == 3_420
+            )
+        assert rows.call_count == 1  # old snapshot must query, never consume invalidated cache
+        assert all(generation > 0 for generation, _ in alarm._cache.values())
+        assert (
+            alarm._hour_values(app.state.conn, query, series, AS_OF, lambda _: True)[WINDOW_START]
+            == 1_003_420
+        )
+        assert all(generation > 0 for generation, _ in alarm._cache.values())
+    finally:
+        old.close()
+        app.state.conn.close()
+        clear_cache()
+
+
+def test_untracked_store_stays_uncached_after_watermark_compaction_frees_space(
+    market_store: Path,
+    market_store_template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import shutil
+
+    from gridcase import market_alarm as alarm
+    from gridcase.semantic.kpis import KpiQuery
+    from gridcase.store.db import evidence_generation, write_evidence
+
+    clear_cache()
+    monkeypatch.setattr(alarm, "_MAX_WATERMARKS", 2)
+    other_path = tmp_path / "other.duckdb"
+    shutil.copy(market_store_template, other_path)
+    app, other = _app(market_store), _app(other_path)
+    old = other.state.conn.cursor()
+    query = KpiQuery(
+        kpi="volume_usd",
+        grain="hour",
+        window=(WINDOW_START, WINDOW_START + timedelta(hours=1)),
+        as_of=AS_OF,
+    )
+    series = alarm.WatchedSeries(kpi="volume_usd")
+
+    def value(conn: Any) -> float:
+        return alarm._hour_values(conn, query, series, AS_OF, lambda _: True)[WINDOW_START]
+
+    try:
+        value(app.state.conn)
+        write_evidence(
+            app.state.conn, "DELETE FROM trades WHERE false", invalidate_from=WINDOW_START
+        )
+        assert sum(map(len, alarm._watermarks.values())) == 2
+        old.execute("BEGIN TRANSACTION")
+        assert evidence_generation(old) == 0
+        assert value(old) == 3_420  # no slot: this store is untracked
+        _late_load(other, tmp_path / "raw")  # invalidation cannot be recorded while full
+        write_evidence(
+            app.state.conn, "DELETE FROM trades WHERE false", invalidate_from=datetime.min
+        )
+        assert sum(map(len, alarm._watermarks.values())) == 1  # compaction frees a slot
+        assert value(old) == 3_420
+        assert value(other.state.conn) == 1_003_420  # must not consume the old snapshot's value
+        assert len(alarm._watermarks) == 1  # skipped invalidations prohibit later registration
+    finally:
+        old.close()
+        app.state.conn.close()
+        other.state.conn.close()
         clear_cache()
