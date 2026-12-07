@@ -23,6 +23,7 @@ from gridcase.semantic.kpis import (
     load_kpis,
     run_kpi,
 )
+from gridcase.store.reads import read_rows
 
 PER_WORDS = {"asset": "outcome", "wallet": "wallet", "d_market": "market", "condition_id": "market"}
 
@@ -48,14 +49,16 @@ def _fingerprint(
     # hashed as ONE JSON string and the row hashes XORed. DuckDB's multi-argument hash(a, b, c)
     # is not safe here: swapping one column's values between rows cancels in the XOR. An exact
     # snapshot is safe too but is tens of MB on the live store, every five minutes.
-    return conn.execute(
+    rows = read_rows(
+        conn,
         """SELECT count(*), max(collected_at),
                   (SELECT count(*) FROM markets),
                   (SELECT bit_xor(hash(to_json([condition_id, category, event_title])))
                    FROM markets)
            FROM trades_as_of(?) WHERE ts < ?""",
         [as_of.replace(microsecond=0), hi],
-    ).fetchone()
+    )
+    return rows[0] if rows else None
 
 
 def _hour_values(

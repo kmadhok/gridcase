@@ -882,3 +882,79 @@ Step 1 dropped-sentence evidence (verbatim model text, original verifier reason)
 - **Round 2 full validation:** all heavy commands through `burst run --local`, locked Python dependencies, no test workarounds or model/network calls in tests. `env -u GRIDCASE_LIVE uv run --locked pytest -q`: **517 passed, 1 skipped in 291.83 s** (only the opt-in live API test; built-UI exit tests ran). `uv run --locked ruff check`: **129 files**, clean; changed Python format check: **5 files**, clean. `uv run --locked mypy --strict`: **120 source files**, clean. `npm --prefix web exec -- vitest run --root web --maxWorkers=2`: **103 passed across 14 files**. `npm --prefix web run build`: passed, **43 modules**. `git diff --check` passed. Fixture integrity check confirmed every retained historical answer attempt and receipt is unchanged from HEAD. No reviewer agents run in this fix round; the lead owns reviews. No merge or deployment.
 
 Built and checked by Codex; independent Round 2 reviews are left to the lead.
+
+## 2026-12-06 — Verified page-refresh performance pilot
+
+- **REVIEW: pin before product edits.** Run the offline synthetic harness in
+  `experiments/perf/refresh_bench.py` against starting HEAD/origin/main
+  `8cc932b808913d0e06e37afedf744f9ee9944c09`. Save the complete canonical golden and raw
+  five-run timing samples before optimization. The user requires uncommitted changes and
+  this sandbox cannot stage/commit; baseline artifacts remain reviewable working-tree files.
+- **REVIEW: nondeterministic timing is controlled, evidence is not normalized.** Hold only
+  tool/alarm receipt clocks at zero so the full `runtime_ms` field can be pinned. Independently
+  measure real wall and process CPU per builder. Keep every other receipt field, SQL text and
+  rows hash intact, including discarded page/catalog alarm receipts.
+- **REVIEW: cold and warm outputs have separate pins.** Unchanged code on the cents fixture
+  produces different raw category-alarm SQL rows hashes between cold full-history scans and
+  existing warm tail-query reuse. Capture both states, compare five steady warm repeats to
+  the warm reference, and check both states after each change. Do not round evidence hashes
+  or silently choose one state as equivalent to the other.
+- **REVIEW: synthetic scope.** Use a deterministic 3-million-trade, 14-day, 512-market store,
+  all eight watched categories, cents, varied odds, delayed collection, a gap, coverage marks,
+  and three constructed concluded cases. Benchmark files and all test stores stay under
+  ignored `.perf-tmp/` and are deleted at completion. This workload fits in memory and cannot
+  establish a production latency improvement on the off-limits 11 GB store.
+- **REVIEW: exact reads are scoped to one read snapshot.** Round 1 moves the existing alarm
+  scope into `gridcase/store/reads.py` and extends it to tool and metadata reads. The server's
+  existing `BEGIN` plus evidence-generation read anchors the snapshot before entering this
+  scope. Keys use connection identity, SQL text and typed scalar parameters, preserving bool
+  versus int, float bits, and timestamp offsets/folds; complex parameters bypass caching.
+  Separate cursors cannot consume each other's rows. Scope exit, including exceptions,
+  discards the memo; writes/commits/database switches inside it are forbidden by its contract.
+  No cross-refresh reuse or collection-lag/staleness assumption is introduced. Receipt SQL
+  and rows hashes still describe the exact statement that produced the reused rows.
+- **REVIEW: explicit sandbox-only HTTP test scheduling.** Native `TestClient` stalls even for
+  a bare FastAPI app because the managed sandbox rejects local socketpair sends (`EPERM`).
+  `experiments/perf/sandbox_pytest.py` is an opt-in test-process runner that caps selector waits
+  at 10 ms, allowing asyncio to drain its ordinary cross-thread queue without self-socket
+  wakeups. It does not change assertions, fixtures, app behavior, timeouts or network access;
+  it is absent from product and timing runs. Report adapted results and the native scheduling
+  limitation explicitly rather than claiming that ordinary HTTP pytest passed here.
+- **REVIEW: resumed measurement uses contemporaneous pairs.** At the user's direction after
+  the calling-session restart, discard the earlier timing run as an acceptance comparator:
+  the shared four-core host is now under very heavy load. Export commit
+  `8cc932b808913d0e06e37afedf744f9ee9944c09` read-only under `.perf-tmp/`, and run baseline and
+  candidate in isolated persistent Python interpreters against one synthetic store. Alternate
+  baseline/candidate five times per cutoff, checking every cold and warm result against the
+  unchanged golden. Decide on paired process CPU first, wall time second, retaining spreads
+  and raw samples. The helper verifies each interpreter's actual imported source path.
+  `refresh_bench.py` only gains source selection and explicit helper exports for this runner;
+  its generator, clocks, transaction, builders and canonical output contract stay unchanged.
+- **REVIEW: resumed validation.** The complete selected regression rerun passed **131 tests**,
+  with **2 built-UI checks skipped**, through the documented sandbox runner. The original
+  two `_rows` hook failures are fixed in product routing; no test assertions were changed.
+  Keep no optional extra round unless it is clearly cheap under the user's 20:20 local
+  deadline. Delete obsolete temporary stores and the baseline export before finishing.
+- **REVIEW: round 1 kept on paired evidence.** Twenty baseline/candidate pairs (five per
+  cutoff) on one 100,675,584-byte synthetic store all pass the existing warm golden; all eight
+  cold results pass too. Median total process CPU is **9.56786 → 8.64085 s**, with a median
+  paired reduction of **9.82%** (range **6.08–12.70%**, MAD **0.74 percentage points**), positive
+  in **20/20** pairs. Wall medians are **12,482.95 → 10,621.49 ms**; median paired reduction
+  **13.70%**, range **−12.57% to +35.91%**, positive in **17/20** pairs. Per-pair one-minute
+  host load is **21.34–54.12**, median **38.53**, on four cores. Use CPU as the primary gate;
+  do not promise lower wall time for every refresh or extrapolate to the production store.
+  No optional second round: repeating its complete gates is not clearly cheap under the
+  user's shortened brief. Raw paired samples and stage spreads are retained in
+  `experiments/perf/refresh_round1_paired.json`; the earlier standalone timings are historical
+  calibration only and were not used to retain the change. The canonical golden is unchanged.
+- **REVIEW: final checks and cleanup.** Repository Ruff, strict mypy on all nine touched Python
+  files, their format check and `git diff --check` pass. The selected tests pass 131 with two
+  built-UI skips; the whole suite and native HTTP scheduling were not validated here. Removed
+  all `.perf-tmp` contents, including the read-only baseline export and every temporary store;
+  durable results remain in `experiments/perf/`. Changes are uncommitted and independent
+  reviews remain with the lead. Finished before the resumed brief's 20:20 local deadline.
+
+The round-by-round evidence and limitations are in
+`docs/perf/refresh-loop-2026-12-06.md`. No model, network, production data, service, deployment,
+governed definition, or question-box citation policy is involved. Reviews remain with the
+lead; no helper agents are started.

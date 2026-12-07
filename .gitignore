@@ -26,3 +26,6 @@ experiments/ask_answers/*budget.local.json
 
 # Local independent review notes
 .review/
+
+# Synthetic refresh benchmark stores, spill files and tool caches.
+.perf-tmp/
