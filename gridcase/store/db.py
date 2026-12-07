@@ -9,6 +9,7 @@ from typing import Any
 
 import duckdb
 
+from gridcase.store.reads import read_rows
 from gridcase.store.schema import create_schema
 
 # DuckDB's default is 80% of the machine's RAM (about 9.3 GiB on kayak), and it keeps every block
@@ -45,10 +46,10 @@ def connect(path: Path | str, read_only: bool = False) -> duckdb.DuckDBPyConnect
 
 
 def one(conn: duckdb.DuckDBPyConnection, sql: str, params: Sequence[Any] = ()) -> tuple[Any, ...]:
-    row = conn.execute(sql, list(params)).fetchone()
-    if row is None:
+    rows = read_rows(conn, sql, params)
+    if not rows:
         raise LookupError(f"no row for: {sql}")
-    return tuple(row)
+    return tuple(rows[0])
 
 
 def evidence_generation(conn: duckdb.DuckDBPyConnection) -> int:
