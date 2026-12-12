@@ -1,0 +1,71 @@
+"""GridCase Proof Debugger (10000x): Proof Graph + Counterfactual Collapse + Regression Compiler."""
+
+from .core import (
+    CaseBundle,
+    Claim,
+    Conclusion,
+    EvaluatedCase,
+    HypothesisVerdict,
+    InvestigationPlan,
+    Receipt,
+    ToolStep,
+    compute_receipt_id,
+    evaluate_and_rank,
+    validate_plan,
+    verify_claims_legacy,
+)
+from .counterfactual import (
+    HourCollapseReport,
+    ReceiptAblationReport,
+    ablate_receipts,
+    analyze_hour_collapse,
+    format_ablation_report,
+    format_hour_collapse_report,
+    rebuild_receipts_from_hours,
+)
+from .minimizer import MinimizationResult, MinimizationStats, minimize_case
+from .synthesizer import (
+    SUPPORTED_POLICY_DIFFS,
+    DistinguishingWitness,
+    export_regression_suite,
+    format_witness,
+    synthesize_boundary_pair,
+    synthesize_hour_collapse_regression,
+    synthesize_policy_diff,
+)
+from .trace import ProofReport, format_proof_report, trace_case
+
+__all__ = [
+    "SUPPORTED_POLICY_DIFFS",
+    "CaseBundle",
+    "Claim",
+    "Conclusion",
+    "DistinguishingWitness",
+    "EvaluatedCase",
+    "HourCollapseReport",
+    "HypothesisVerdict",
+    "InvestigationPlan",
+    "MinimizationResult",
+    "MinimizationStats",
+    "ProofReport",
+    "Receipt",
+    "ReceiptAblationReport",
+    "ToolStep",
+    "ablate_receipts",
+    "analyze_hour_collapse",
+    "compute_receipt_id",
+    "evaluate_and_rank",
+    "export_regression_suite",
+    "format_ablation_report",
+    "format_hour_collapse_report",
+    "format_proof_report",
+    "format_witness",
+    "minimize_case",
+    "rebuild_receipts_from_hours",
+    "synthesize_boundary_pair",
+    "synthesize_hour_collapse_regression",
+    "synthesize_policy_diff",
+    "trace_case",
+    "validate_plan",
+    "verify_claims_legacy",
+]
