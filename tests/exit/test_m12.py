@@ -11,7 +11,7 @@ from __future__ import annotations
 import gzip
 import json
 from collections.abc import Iterator
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +51,7 @@ def _trade(wallet: str, day: int, n: int) -> dict[str, Any]:
         "conditionId": MARKET,
         "size": 10.0 + n,
         "price": 0.5,
-        "timestamp": int(ts.timestamp()),
+        "timestamp": int(ts.replace(tzinfo=UTC).timestamp()),
         "title": "Will it happen?",
         "slug": "will-it-happen",
         "eventSlug": "an-event",
