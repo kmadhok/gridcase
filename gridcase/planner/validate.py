@@ -57,9 +57,17 @@ def _segment_errors(inputs: dict[str, Any]) -> list[str]:
     filters = inputs.get("filters")
     if isinstance(filters, dict):
         for d, v in filters.items():
-            allowed = dims[d].values if d in dims else None
             if d not in dims:
                 out.append(f"unknown dimension {d}")
+                continue
+            allowed = dims[d].values
+            if isinstance(v, list):
+                if not v:
+                    out.append(f"{d}: empty list of segments")
+                elif allowed is not None:
+                    for item in v:
+                        if item not in allowed:
+                            out.append(f"{d} has no segment {item}")
             elif allowed is not None and v not in allowed:
                 out.append(f"{d} has no segment {v}")
     return out
