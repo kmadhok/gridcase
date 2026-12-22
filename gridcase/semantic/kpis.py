@@ -10,6 +10,7 @@ from `trades_as_of(as_of)`: nothing collected after as_of is visible.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from datetime import datetime
 from functools import cache
@@ -99,7 +100,7 @@ class Limit(BaseModel):
 
     field: str
     op: Literal[">=", "<"]
-    value: float
+    value: float = Field(allow_inf_nan=False)
 
 
 class KpiQuery(BaseModel):
@@ -183,6 +184,8 @@ def _validate(q: KpiQuery, kpis: dict[str, Kpi], dims: dict[str, Dimension]) -> 
     for lim in q.limits:
         if lim.field not in numeric_fields():
             raise KpiError(f"unknown numeric field {lim.field!r}")
+        if not math.isfinite(lim.value):
+            raise KpiError(f"limit value must be finite, got {lim.value!r}")
     if q.group_by is not None and q.group_by not in dims:
         raise KpiError(f"unknown dimension {q.group_by!r}")
     if q.window[1] <= q.window[0]:
@@ -230,7 +233,20 @@ SELECT {select_keys}v FROM agg ORDER BY ALL"""
         m = kpis[kpi.of]
         assert isinstance(m, Measure)
         t_keys = keys[:1] if q.grain != "total" else []
-        join = "JOIN den USING (t)" if q.grain != "total" else "CROSS JOIN den"
+        if q.group_by:
+            join = (
+                "FROM num JOIN den USING (t)"
+                if q.grain != "total"
+                else "FROM num CROSS JOIN den"
+            )
+            num_expr = "CAST(n AS DOUBLE)"
+        else:
+            join = (
+                "FROM den LEFT JOIN num USING (t)"
+                if q.grain != "total"
+                else "FROM den LEFT JOIN num ON TRUE"
+            )
+            num_expr = "coalesce(CAST(n AS DOUBLE), 0)"
         cte = f"""num AS (
     SELECT {", ".join([*keys, f"{m.sql} AS n"])}
     FROM e WHERE {where}
@@ -239,7 +255,7 @@ SELECT {select_keys}v FROM agg ORDER BY ALL"""
 den AS (
     SELECT {", ".join([*t_keys, f"{m.sql} AS d"])} FROM e GROUP BY ALL
 )
-SELECT {select_keys}CAST(n AS DOUBLE) / nullif(d, 0) AS v FROM num {join} ORDER BY ALL"""
+SELECT {select_keys}{num_expr} / nullif(d, 0) AS v {join} ORDER BY ALL"""
         return cte, [m.id], [m.sql]
 
     node: Node | None = parse_expr(kpi.expr) if isinstance(kpi, Derived) else None
