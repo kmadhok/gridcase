@@ -55,7 +55,7 @@ class LimitIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     field: Literal["trade_usd", "price"]
     op: Literal[">=", "<"]
-    value: float
+    value: float = Field(allow_inf_nan=False)
 
 
 class KpiIn(BaseModel):

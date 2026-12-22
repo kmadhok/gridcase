@@ -157,5 +157,7 @@ def to_sql(node: Node, ref: Callable[[str], str]) -> str:
     if isinstance(node, Neg):
         return f"(-{to_sql(node.operand, ref)})"
     if isinstance(node, Bin):
+        if node.op == "/":
+            return f"({to_sql(node.left, ref)} / nullif({to_sql(node.right, ref)}, 0))"
         return f"({to_sql(node.left, ref)} {node.op} {to_sql(node.right, ref)})"
     return f"{node.fn}({', '.join(to_sql(a, ref) for a in node.args)})"
