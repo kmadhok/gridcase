@@ -21,6 +21,9 @@ from gridcase.explain.schema import Conclusion
 from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import (
+    PRIOR_SEASON as PRIOR_SEASON,
+)
+from gridcase.memory.cases import (
     CaseRecord,
     advance,
     close_case,
@@ -41,7 +44,6 @@ from gridcase.tools.base import ToolError, run_tool
 from gridcase.trace import Tracer, active_tracer
 
 log = logging.getLogger("gridcase")
-PRIOR_SEASON = "all"  # learned priors are kept per (driver, KPI); markets have no seasons
 
 
 def investigate(

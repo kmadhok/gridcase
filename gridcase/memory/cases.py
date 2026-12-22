@@ -170,6 +170,8 @@ def list_cases(conn: duckdb.DuckDBPyConnection, state: str | None = None) -> lis
 
 # --------------------------------------------------------------------------- priors
 
+PRIOR_SEASON = "all"  # learned priors are kept per (driver, KPI); markets have no seasons
+
 
 def effective_prior(
     conn: duckdb.DuckDBPyConnection, template_id: str, ba: str, season: str
@@ -223,7 +225,7 @@ def close_case(
     if confirmed and case.top_hypothesis is None:
         case.top_hypothesis = confirmed[0]
     save_case(conn, case)
-    update_learned_priors(conn, case.entity, case.season, verdicts)
+    update_learned_priors(conn, case.metric, PRIOR_SEASON, verdicts)
     return case
 
 
