@@ -21,6 +21,7 @@ from pydantic import BaseModel, ValidationError
 from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.semantic.kpis import KpiQuery, compile_kpi
+from gridcase.store.reads import read_rows
 from gridcase.tools.registry import ALL_INPUTS
 from gridcase.trace import active_tracer
 
@@ -74,26 +75,27 @@ class ToolCtx:
         return self.raw(compile_kpi(q).sql)
 
     def raw(self, sql: str, params: list[Any] | None = None) -> Rows:
-        rows = [tuple(r) for r in self.conn.execute(sql, params or []).fetchall()]
+        rows = read_rows(self.conn, sql, params or [])
         self.sql_log.append({"sql": sql, "rows_hash": rows_hash(rows)})
         return rows
 
     def record_start(self) -> datetime | None:
         """First complete hour of our record as known at as_of (collection began mid-hour)."""
-        row = self.conn.execute("SELECT min(ts) FROM trades_as_of(?)", [self.as_of]).fetchone()
-        first: datetime | None = row[0] if row else None
+        rows = read_rows(self.conn, "SELECT min(ts) FROM trades_as_of(?)", [self.as_of])
+        first: datetime | None = rows[0][0] if rows else None
         if first is None:
             return None
         hour = first.replace(minute=0, second=0, microsecond=0)
         return hour if hour == first else hour + HOUR
 
     def gap_overlaps(self, lo: datetime, hi: datetime) -> bool:
-        row = self.conn.execute(
+        rows = read_rows(
+            self.conn,
             "SELECT count(*) FROM collector_gaps WHERE gap_to > ? AND gap_from < ? "
             "AND coalesce(detected_at, gap_to) <= ?",
             [lo, hi, self.as_of],
-        ).fetchone()
-        return bool(row and row[0])
+        )
+        return bool(rows and rows[0][0])
 
     def baseline_windows(
         self, window: tuple[datetime, datetime], days: int
@@ -109,10 +111,8 @@ class ToolCtx:
 
     def data_version(self) -> datetime | None:
         """When the newest trade we could see at as_of was collected."""
-        row = self.conn.execute(
-            "SELECT max(collected_at) FROM trades_as_of(?)", [self.as_of]
-        ).fetchone()
-        newest: datetime | None = row[0] if row else None
+        rows = read_rows(self.conn, "SELECT max(collected_at) FROM trades_as_of(?)", [self.as_of])
+        newest: datetime | None = rows[0][0] if rows else None
         return newest
 
 

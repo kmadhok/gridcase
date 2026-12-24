@@ -15,9 +15,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
-from contextvars import ContextVar
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import cache
@@ -39,6 +37,9 @@ from gridcase.semantic.kpis import (
     segment_label,
 )
 from gridcase.store.db import evidence_generation
+from gridcase.store.reads import read_rows
+from gridcase.store.reads import read_rows as _rows
+from gridcase.store.reads import shared_reads as shared_reads
 from gridcase.tools.base import rows_hash
 
 HOUR = timedelta(hours=1)
@@ -84,9 +85,11 @@ def load_watch() -> tuple[list[WatchedSeries], WatchParams]:
 
 def _gap_hours(conn: duckdb.DuckDBPyConnection, lo: datetime, hi: datetime) -> set[datetime]:
     out: set[datetime] = set()
-    for a, b in conn.execute(
-        "SELECT gap_from, gap_to FROM collector_gaps WHERE gap_to > ? AND gap_from < ?", [lo, hi]
-    ).fetchall():
+    for a, b in read_rows(
+        conn,
+        "SELECT gap_from, gap_to FROM collector_gaps WHERE gap_to > ? AND gap_from < ?",
+        [lo, hi],
+    ):
         h = a.replace(minute=0, second=0, microsecond=0)
         while h < b:
             out.add(h)
@@ -166,40 +169,12 @@ def forget_from(
 
 
 def _store(conn: duckdb.DuckDBPyConnection) -> str:
-    row = conn.execute(
+    rows = read_rows(
+        conn,
         "SELECT coalesce(path, database_name) FROM duckdb_databases() "
-        "WHERE database_name = current_database()"
-    ).fetchone()
-    return str(row[0]) if row else ""
-
-
-# One page refresh checks the same series several times at one as_of within a read transaction
-# (the alarm, the Now chart, the catalog's status). Inside shared_reads() a query this thread
-# has already run on that snapshot is answered from memory. Outside it every read is fresh.
-_shared: ContextVar[dict[tuple[Any, ...], list[tuple[Any, ...]]] | None] = ContextVar(
-    "shared_reads", default=None
-)
-
-
-@contextmanager
-def shared_reads() -> Iterator[None]:
-    token = _shared.set({})
-    try:
-        yield
-    finally:
-        _shared.reset(token)
-
-
-def _rows(
-    conn: duckdb.DuckDBPyConnection, sql: str, params: Sequence[Any] = ()
-) -> list[tuple[Any, ...]]:
-    memo = _shared.get()
-    if memo is None:
-        return conn.execute(sql, list(params)).fetchall()
-    key = (_store(conn), sql, *params)
-    if key not in memo:
-        memo[key] = conn.execute(sql, list(params)).fetchall()
-    return memo[key]
+        "WHERE database_name = current_database()",
+    )
+    return str(rows[0][0]) if rows else ""
 
 
 def _hour_values(
@@ -296,11 +271,13 @@ def hourly(
     judged_from = judged_until - timedelta(hours=hours)
     span = _rows(conn, "SELECT min(ts), max(ts) FROM trades_as_of(?)", [as_of])
     first, through = span[0] if span else (None, None)
-    mark = conn.execute(
+    marks = read_rows(
+        conn,
         "SELECT complete_to FROM collector_marks WHERE loaded_at <= ? "
         "ORDER BY loaded_at DESC LIMIT 1",
         [as_of],
-    ).fetchone()
+    )
+    mark = marks[0] if marks else None
     if mark and through is not None:  # no mark yet: a record from before the collector kept one
         through = min(through, mark[0])
     record_start = (
