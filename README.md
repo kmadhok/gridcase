@@ -28,3 +28,9 @@ uv run pytest
 ```
 
 Design decisions are logged in `docs/DECISIONS.md`. Not affiliated with Polymarket; it uses public APIs only.
+
+## License
+
+Gridcase's original code and documentation are available under the [MIT License](LICENSE).
+Third-party assets and data retain their own terms. The bundled Uncut Sans font is
+licensed under the [SIL Open Font License 1.1](web/public/fonts/UncutSans-LICENSE.txt).
