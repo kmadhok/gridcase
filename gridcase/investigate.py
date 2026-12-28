@@ -19,7 +19,7 @@ from gridcase.actions.publish import publish_case
 from gridcase.explain.brief import assemble
 from gridcase.explain.explainer import explain, rank_hypotheses
 from gridcase.explain.schema import Conclusion
-from gridcase.followthrough import drill, rerank, save_follow_up
+from gridcase.followthrough import NEW, drill, independent_drivers, rerank, save_follow_up
 from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import (
@@ -122,6 +122,7 @@ def investigate(
         case.plan, case.plan_attempts = plan, attempts
 
         ranked = rank_hypotheses(result, priors, change_size(compare.output))
+        ranked = independent_drivers(ranked, kpi)
         extra: list[Receipt] = []
         if not result.errors or kpi == "returning_share":
             with tracer.span("stage", "drill"):
@@ -282,6 +283,10 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
     }
     first = next((r for r in case.receipts if r.tool == "kpi.compare"), None)
     ranked = rank_hypotheses(result, priors, change_size(first.output) if first else 0.0)
+    if case.metric == "new_traders" and NEW in result.hypothesis_status:
+        ranked = independent_drivers(ranked, case.metric)
+        result.evaluation[NEW] = None
+        result.hypothesis_status[NEW] = "open"
     if first and case.metric == "returning_share":
         updated = next(
             (r for r in result.receipts if r.tool == "kpi.compare" and r.inputs == first.inputs),
@@ -310,7 +315,8 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
         (
             v.id
             for v in ranked
-            if v.status == "supported" or (case.metric != "returning_share" and v.status == "open")
+            if v.status == "supported"
+            or (case.metric not in ("returning_share", "new_traders") and v.status == "open")
         ),
         None,
     )

@@ -125,6 +125,17 @@ def mix_status(mix: Receipt | None, compare: Receipt) -> bool | None:
     return bool(undo_new > undo_returning)
 
 
+def independent_drivers(ranked: list[HypothesisVerdict], kpi: str) -> list[HypothesisVerdict]:
+    """The new-wallet split cannot independently explain the count of new wallets."""
+    if kpi != "new_traders":
+        return ranked
+    return [v for v in ranked if v.id != NEW] + [
+        v.model_copy(update={"status": "open", "margin": None, "coverage": None})
+        for v in ranked
+        if v.id == NEW
+    ]
+
+
 def rerank(
     ranked: list[HypothesisVerdict], compare: Receipt, mix: Receipt | None
 ) -> list[HypothesisVerdict]:

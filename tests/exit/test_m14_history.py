@@ -119,3 +119,22 @@ def test_hourly_investigations_and_rewrites_keep_evidence(
         assert not verify(new.conclusion, {r.receipt_id: r for r in original_receipts(new)}, True)[
             1
         ]
+
+
+def test_new_wallet_count_cannot_explain_itself(market_store: Path) -> None:
+    with connect(market_store) as c:
+        add_trades(
+            c,
+            [
+                dict(ts=WINDOW_START, wallet=f"entrant{i}", usd=10, condition_id="m1")
+                for i in range(40)
+            ],
+        )
+        case = investigate(c, FakeLLM(), "new_traders", AS_OF)
+        assert case.conclusion
+        assert not any(
+            v.id == "D3_NEW_TRADERS" and v.status == "supported" for v in case.conclusion.ranked
+        )
+        assert "England vs Czechia" in case.conclusion.claims[0].text
+        recheck(c, case.case_id, AS_OF + timedelta(days=1))
+        assert get_case(c, case.case_id).verdicts.get("D3_NEW_TRADERS") != "confirmed"

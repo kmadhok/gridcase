@@ -16,13 +16,22 @@ import duckdb
 
 from gridcase.explain.brief import assemble
 from gridcase.explain.verifier import verify
-from gridcase.followthrough import drill, follow_up
+from gridcase.followthrough import (
+    LEADS,
+    NEW,
+    can_drill,
+    drill,
+    follow_up,
+    independent_drivers,
+    segment,
+)
 from gridcase.investigate import within_usual_range
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import CaseRecord, get_case, save_case
 from gridcase.memory.reexplain import original_receipts
 from gridcase.memory.retractions import get_retraction
 from gridcase.replay_case import replay
+from gridcase.tools.base import run_tool
 
 
 @dataclass(frozen=True)
@@ -56,14 +65,25 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
         for r in before
     ):
         raise ValueError(f"Missing original scope for {case_id}")
-    extra = drill(conn, compare, before, old.conclusion.ranked)
+    ranked = independent_drivers(old.conclusion.ranked, old.metric)
     # Older model headlines sometimes overruled the stored ranking.
-    top = next((v.id for v in old.conclusion.ranked if v.status == "supported"), None)
+    top = next((v.id for v in ranked if v.status == "supported"), None)
+    # Early plans sometimes chose a shorter history for the leading breakdown.
+    tool = LEADS.get(top or "")
+    extra = []
+    if tool and not segment(before, compare, tool) and can_drill(conn, compare, before):
+        extra.append(run_tool(conn, tool, compare.inputs, compare.as_of))
+    extra.extend(drill(conn, compare, before + extra, ranked))
     usual = within_usual_range(compare.output)
     base = old.conclusion.model_copy(
-        update={"claims": [], "caveats": [usual] if usual else [], "top_hypothesis": top}
+        update={
+            "claims": [],
+            "caveats": [usual] if usual else [],
+            "top_hypothesis": top,
+            "ranked": ranked,
+        }
     )
-    answer, errors = assemble(base, compare, before, extra)
+    answer, errors = assemble(base, compare, before + extra, extra)
     if errors or not answer.claims or answer.claims[0].section != "verdict":
         raise ValueError(f"Unverified historical verdict for {case_id}: {errors}")
     case = old.model_copy(deep=True)
@@ -74,6 +94,15 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
     for v in answer.ranked:
         if v.id in case.recheck["diffs"]:
             case.recheck["diffs"][v.id]["before"] = v.status
+    if old.metric == "new_traders" and NEW in case.verdicts:
+        case.verdicts[NEW] = "open"
+        case.recheck["verdicts"][NEW] = "open"
+        case.recheck["diffs"][NEW]["after"] = "open"
+        if case.top_hypothesis == NEW:
+            case.top_hypothesis = next(
+                (v.id for v in ranked if case.verdicts.get(v.id) == "confirmed"), None
+            )
+            case.recheck["new_top"] = case.top_hypothesis
     at = datetime.fromisoformat(case.recheck["as_of"])
     later = follow_up(conn, compare, at, answer)
     if later:
