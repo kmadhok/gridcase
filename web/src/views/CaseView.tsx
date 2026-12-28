@@ -42,7 +42,8 @@ function outranks(ranked: Verdict[], top: string): boolean {
 function DriverCard({ v, isTop, c, scored }: { v: Verdict; isTop: boolean; c: CaseFull; scored: boolean }) {
   const [open, setOpen] = useState(false);
   const steps = (c.plan?.steps ?? []).filter((s) => s.hypothesis_ids.includes(v.id));
-  const ranFor = (s: Step) => c.receipts.find((r) => r.tool === s.tool && canonical(r.inputs) === canonical(s.inputs));
+  const mix = v.id === "D3_NEW_TRADERS" && c.receipts.find((r) => r.tool === "investigation.wallet_mix" && r.as_of === c.as_of);
+  const ranFor = (s: Step) => (mix && s.tool === "by.trader") ? mix : c.receipts.find((r) => r.tool === s.tool && canonical(r.inputs) === canonical(s.inputs));
   const cited = new Set(steps.map((s) => ranFor(s)?.receipt_id));
   const claims = (c.conclusion?.claims ?? []).filter((cl) => cl.receipt_ids.some((id) => cited.has(id)));
   return (
@@ -158,7 +159,7 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
       )}
       {/* minmax(0,1fr): the query <pre> must scroll inside its column, not widen the page */}
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-        <Panel title="Possible drivers" hint="Each one was tested against the numbers." className="min-w-0">
+        <Panel title="Possible drivers" hint="Checks without enough evidence stay open." className={structured ? "min-w-0 max-lg:order-3" : "min-w-0"}>
           <ol className="space-y-2" data-testid="hypothesis-tree">
             {ranked.map((v) => <DriverCard key={v.id} v={v} isTop={v.id === top} c={c} scored={!structured} />)}
           </ol>
@@ -201,6 +202,9 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
                   {c.step_errors?.[s.step_id] && <span className="accent"> · couldn't run</span>}
                 </li>
               ))}
+              {c.receipts.filter((r) => r.as_of === c.as_of && r.tool.startsWith("investigation.")).map((r) => (
+                <li key={r.receipt_id}><span className="text-ink-muted">Follow-through · </span>{stepQuestion(r.tool, r.inputs)}</li>
+              ))}
             </ol>
             {failed > 0 && <p className="mt-3 text-xs text-ink-muted">{failed} check{failed === 1 ? "" : "s"} couldn't run (usually data not published yet); the conclusion says so.</p>}
           </Panel>
@@ -208,7 +212,7 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
             {followUp && (
               <div data-testid="follow-up" className="mb-4">
                 <h3 className="text-xs font-medium text-ink">What happened afterwards</h3>
-                <p className="text-xs leading-snug text-ink-muted">The hours after this case, read on {fmtTime(c.recheck?.as_of)}.</p>
+                <p className="text-xs leading-snug text-ink-muted">The same hours the next day, verified on {fmtTime(c.recheck?.as_of)}.</p>
                 <ul><ClaimRow claim={followUp} testId="follow-up-claim" receipts={receipts} /></ul>
               </div>
             )}

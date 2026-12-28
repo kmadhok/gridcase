@@ -16,8 +16,10 @@ from typing import Any
 import duckdb
 
 from gridcase.actions.publish import publish_case
+from gridcase.explain.brief import assemble
 from gridcase.explain.explainer import explain, rank_hypotheses
 from gridcase.explain.schema import Conclusion
+from gridcase.followthrough import drill, rerank, save_follow_up
 from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import (
@@ -36,7 +38,7 @@ from gridcase.memory.cases import (
 from gridcase.planner.context import BASELINE_DAYS, build_context, case_window
 from gridcase.planner.executor import ExecutionResult, evaluate_hypotheses, execute_plan
 from gridcase.planner.hypotheses import load_templates
-from gridcase.planner.llm import LLM
+from gridcase.planner.llm import LLM, LLMUsage
 from gridcase.planner.planner import make_plan
 from gridcase.planner.schema import InvestigationPlan
 from gridcase.semantic.kpis import Filters, segment_label
@@ -120,10 +122,31 @@ def investigate(
         case.plan, case.plan_attempts = plan, attempts
 
         ranked = rank_hypotheses(result, priors, change_size(compare.output))
+        extra: list[Receipt] = []
+        if not result.errors or kpi == "returning_share":
+            with tracer.span("stage", "drill"):
+                extra = drill(conn, compare, case.receipts, ranked)
+                for r in extra:
+                    write_receipt(conn, case.case_id, r)
+                case.receipts.extend(extra)
+        mix = next((r for r in extra if r.tool == "investigation.wallet_mix"), None)
+        ranked = rerank(ranked, compare, mix)
         with tracer.span("llm", "explain") as detail:
-            conclusion, dropped, u2, overruled = explain(
-                llm, case.case_id, ranked, case.receipts, ctx.model_dump(mode="json")
-            )
+            if kpi == "returning_share" and not any(
+                v.id == "D0_DATA_PROBLEM" and v.status == "supported" for v in ranked
+            ):
+                # The count comparison has an exact answer. No model round trip needed.
+                conclusion = Conclusion(
+                    case_id=case.case_id, ranked=ranked, top_hypothesis=None, claims=[]
+                )
+                dropped: list[str] = []
+                u2, overruled = LLMUsage(), None
+            else:
+                conclusion, dropped, u2, overruled = explain(
+                    llm, case.case_id, ranked, case.receipts, ctx.model_dump(mode="json")
+                )
+            conclusion, rejected = assemble(conclusion, compare, case.receipts, extra)
+            dropped.extend(rejected)
             detail.update(u2.model_dump())
             if overruled is not None:  # the ranker's pick stands; keep what the model said
                 detail.update(
@@ -259,7 +282,20 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
     }
     first = next((r for r in case.receipts if r.tool == "kpi.compare"), None)
     ranked = rank_hypotheses(result, priors, change_size(first.output) if first else 0.0)
-    new_top = next((v.id for v in ranked if v.status != "refuted"), None)
+    if first and case.metric == "returning_share":
+        updated = run_tool(conn, "kpi.compare", first.inputs, as_of, case_id=case_id)
+        result.receipts.append(updated)
+        extra = drill(conn, updated, result.receipts, ranked)
+        for r in extra:
+            write_receipt(conn, case_id, r)
+        result.receipts.extend(extra)
+        ranked = rerank(
+            ranked, updated, next((r for r in extra if r.tool == "investigation.wallet_mix"), None)
+        )
+        for v in ranked:
+            result.evaluation[v.id] = {"supported": False, "refuted": True}.get(v.status)
+            result.hypothesis_status[v.id] = v.status
+    new_top = next((v.id for v in ranked if v.status == "supported"), None)
     verdicts: dict[str, str] = {}
     for h in plan.hypotheses:
         truth = result.evaluation.get(h)
@@ -278,8 +314,10 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
         }
         for h in plan.hypotheses
     }
+    later = save_follow_up(conn, first, as_of, case.conclusion) if first else {}
     case = get_case(conn, case_id)
     case.recheck = {
+        **later,
         "as_of": as_of.isoformat(),
         "verdicts": verdicts,
         "diffs": diffs,

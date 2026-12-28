@@ -19,7 +19,7 @@ CAUSES: dict[str, tuple[str, str]] = {
     ),
     "D3_NEW_TRADERS": (
         "new traders",
-        "Wallets new to Polymarket drive the change: an acquisition wave or its absence.",
+        "Wallets first seen in our record that day drive the change: an acquisition wave or its absence.",
     ),
     "D4_WHALES": (
         "a few large trades",

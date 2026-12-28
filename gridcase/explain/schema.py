@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Tier = Literal["governed", "derived", "inferred"]
+Section = Literal["verdict", "evidence", "alternatives", "recommendation"]
 Status = Literal["open", "supported", "refuted", "confirmed", "superseded"]
 
 
@@ -14,6 +15,7 @@ class Claim(BaseModel):
     text: str
     receipt_ids: list[str] = Field(default_factory=list)
     tier: Tier = "derived"
+    section: Section | None = None
 
 
 class HypothesisVerdict(BaseModel):

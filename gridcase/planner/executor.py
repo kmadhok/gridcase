@@ -99,6 +99,10 @@ def evaluate_hypotheses(plan: InvestigationPlan, result: ExecutionResult) -> Non
         mine = [s for s in plan.steps if h in s.hypothesis_ids]
         outputs = merge_outputs(mine, result.step_outputs)
         rule = parse(t.falsifier)
+        # Splitting returning share by wallet type gives new wallets zero by definition.
+        # Only the second round can test this driver using both underlying counts.
+        if h == "D3_NEW_TRADERS" and any(s.inputs.get("kpi") == "returning_share" for s in mine):
+            outputs = {}
         truth = evaluate(rule, outputs)
         result.evaluation[h] = truth
         result.margins[h] = None if truth is None else -margin(rule, outputs)

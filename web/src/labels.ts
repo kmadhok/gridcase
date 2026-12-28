@@ -86,8 +86,9 @@ export function stepQuestion(tool: string, inputs: Record<string, unknown> = {})
     case "by.odds": return "Long shots or favourites?" + suffix;
     case "by.kind": return "Recurring 5-minute markets or real events?" + suffix;
     case "investigation.wallet_mix": return "First-seen wallets or returning ones?" + suffix;
-    case "investigation.matchups": return "Which matchups carried it?" + suffix;
-    case "investigation.detail": return "What does a closer look show?" + suffix;
+    case "investigation.matchups": return "How many same-day matchups traded?" + suffix;
+    case "investigation.follow_up": return "Did the change persist the next day?";
+    case "investigation.detail": return "Did activity change in the leading segment?" + suffix;
     case "kpi.alarm": return "Why was this investigation opened?";
     case "digest.totals": return "How did the period compare with the one before?";
     case "digest.share_shift": return "Which category gained share of volume?";

@@ -7,7 +7,7 @@ export function ReceiptCard({ r }: { r: Receipt }) {
   const [showSql, setShowSql] = useState(false);
   const summary = Object.entries(r.output)
     .filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean")
-    .slice(0, 8);
+    .slice(0, r.tool.startsWith("investigation.") ? undefined : 8);
   return (
     <div className="@container inner mt-3 bg-paper p-3.5 text-sm" data-testid="receipt">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
