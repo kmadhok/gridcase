@@ -192,6 +192,15 @@ def follow_up(
         f"{result} (originally {amount(q.kpi, first)}, usual {amount(q.kpi, expected)}).",
         receipt_ids=[later.receipt_id, compare.receipt_id, coverage.receipt_id],
     )
+    if conclusion.top_hypothesis == DATA or (
+        any(c.section == "verdict" for c in conclusion.claims)
+        and not any(c.section == "evidence" for c in conclusion.claims)
+    ):
+        claim = Claim(
+            text=f"The same hours the next day showed {label} at {amount(q.kpi, now)}. "
+            "The original window does not support a reliable comparison.",
+            receipt_ids=[later.receipt_id, coverage.receipt_id],
+        )
     verified, _ = verify(
         conclusion.model_copy(update={"claims": [claim]}),
         {r.receipt_id: r for r in [compare, later, coverage]},

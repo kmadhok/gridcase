@@ -1,0 +1,121 @@
+"""Reassess closed investigations without reopening them or charging for model calls.
+
+Prepare in memory on a read-only store snapshot. While the server is stopped,
+apply the same objects to the store after checking each source case is unchanged.
+The backup contains the entire previous case including its original ledger.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import duckdb
+
+from gridcase.explain.brief import assemble
+from gridcase.explain.verifier import verify
+from gridcase.followthrough import drill, follow_up
+from gridcase.investigate import within_usual_range
+from gridcase.ledger.store import write_receipt
+from gridcase.memory.cases import CaseRecord, get_case, save_case
+from gridcase.memory.reexplain import original_receipts
+from gridcase.memory.retractions import get_retraction
+from gridcase.replay_case import replay
+
+
+@dataclass(frozen=True)
+class Revision:
+    before: CaseRecord
+    after: CaseRecord
+
+
+def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
+    """Only the original investigation may supply evidence for the headline."""
+    old = get_case(conn, case_id)
+    if (
+        old.state != "closed"
+        or not old.plan
+        or not old.conclusion
+        or not old.recheck
+        or old.step_errors
+        or get_retraction(conn, case_id)
+        or any(c.section for c in old.conclusion.claims)
+        or any(r.tool.startswith("investigation.") for r in old.receipts)
+    ):
+        return None
+    if old.metric == "returning_share":
+        return Revision(old, replay(conn, case_id))
+    before = original_receipts(old)
+    compare = next(r for r in before if r.tool == "kpi.compare" and r.as_of == old.as_of)
+    if compare.inputs["kpi"] != old.metric or not any(
+        r.tool == "data.coverage"
+        and r.as_of == old.as_of
+        and r.inputs["window"] == compare.inputs["window"]
+        for r in before
+    ):
+        raise ValueError(f"Missing original scope for {case_id}")
+    extra = drill(conn, compare, before, old.conclusion.ranked)
+    # Older model headlines sometimes overruled the stored ranking.
+    top = next((v.id for v in old.conclusion.ranked if v.status == "supported"), None)
+    usual = within_usual_range(compare.output)
+    base = old.conclusion.model_copy(
+        update={"claims": [], "caveats": [usual] if usual else [], "top_hypothesis": top}
+    )
+    answer, errors = assemble(base, compare, before, extra)
+    if errors or not answer.claims or answer.claims[0].section != "verdict":
+        raise ValueError(f"Unverified historical verdict for {case_id}: {errors}")
+    case = old.model_copy(deep=True)
+    case.conclusion = answer
+    case.receipts.extend(extra)
+    assert case.recheck
+    case.recheck["old_receipts"] = [r.receipt_id for r in before + extra]
+    for v in answer.ranked:
+        if v.id in case.recheck["diffs"]:
+            case.recheck["diffs"][v.id]["before"] = v.status
+    at = datetime.fromisoformat(case.recheck["as_of"])
+    later = follow_up(conn, compare, at, answer)
+    if later:
+        claim, observations = later
+        case.receipts.extend(observations)
+        case.recheck["follow_up"] = claim.model_dump(mode="json")
+        case.recheck["new_receipts"].extend(r.receipt_id for r in observations)
+    return Revision(old, case)
+
+
+def apply_history(conn: duckdb.DuckDBPyConnection, changes: list[Revision], backup: Path) -> None:
+    """Commit the complete batch or nothing. Never ingest external case files."""
+    if not changes:
+        return
+    conn.execute("BEGIN TRANSACTION")
+    try:
+        with backup.open("x", encoding="utf-8") as dest:
+            for change in changes:
+                old, case = change.before, change.after
+                if (
+                    get_retraction(conn, old.case_id)
+                    or get_case(conn, old.case_id) != old
+                    or case.case_id != old.case_id
+                    or case.receipts[: len(old.receipts)] != old.receipts
+                ):
+                    raise ValueError(f"Case changed since preparation: {old.case_id}")
+                if (
+                    not case.conclusion
+                    or not case.conclusion.claims
+                    or verify(
+                        case.conclusion, {r.receipt_id: r for r in original_receipts(case)}, True
+                    )[1]
+                ):
+                    raise ValueError(f"Invalid original evidence for {old.case_id}")
+                dest.write(old.model_dump_json() + "\n")
+            dest.flush()
+            os.fsync(dest.fileno())
+        for change in changes:
+            for receipt in change.after.receipts[len(change.before.receipts) :]:
+                write_receipt(conn, change.before.case_id, receipt)
+            save_case(conn, change.after)
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise

@@ -145,7 +145,12 @@ def activity_claims(
         f"{prefix}{load_kpis()[0][metric].label.lower()} reached "
         f"{amount(metric, d['now'])} against the usual {amount(metric, d['expected'])}."
     )
-    if lead and d.get("primary") == k and d.get("primary_expected") is not None:
+    if (
+        lead
+        and d["filters"] != o["filters"]
+        and d.get("primary") == k
+        and d.get("primary_expected") is not None
+    ):
         evidence = (
             f"{prefix}{label.lower()} reached {amount(k, d['primary_now'])} versus "
             f"{amount(k, d['primary_expected'])} usually. "
@@ -233,6 +238,49 @@ def assemble(
     mix = by_tool.get("investigation.wallet_mix")
     detail = by_tool.get("investigation.detail")
     slate = by_tool.get("investigation.matchups")
+    coverage = next(
+        (
+            r
+            for r in receipts
+            if r.tool == "data.coverage"
+            and r.as_of == compare.as_of
+            and r.inputs.get("window") == compare.inputs.get("window")
+        ),
+        None,
+    )
+    if coverage and (not coverage.output["complete"] or coverage.output.get("before_record_start")):
+        o = coverage.output
+        evidence = f"Of {o['hours_checked']} hours checked, {o['empty_hours']} had no trades."
+        if o.get("freshness_minutes") is not None:
+            evidence += f" The newest data was {o['freshness_minutes']:.1f} minutes old."
+        claims = [
+            _claim(
+                "verdict",
+                "The record was incomplete at opening. The apparent move is unreliable.",
+                coverage,
+            ),
+            _claim("evidence", evidence, coverage),
+            _claim(
+                "alternatives",
+                "Missing data prevents a reliable comparison across groups.",
+                coverage,
+            ),
+            _claim("recommendation", "Exclude this alert from product decisions.", coverage),
+        ]
+        ranked = [
+            v.model_copy(
+                update={
+                    "status": "supported" if v.id == DATA else "open",
+                    "coverage": None,
+                    "margin": None,
+                }
+            )
+            for v in base.ranked
+        ]
+        answer = base.model_copy(
+            update={"claims": claims, "top_hypothesis": DATA, "ranked": ranked, "caveats": []}
+        )
+        return verify(answer, {coverage.receipt_id: coverage}, True)
     if base.top_hypothesis == DATA:
         return base, []
     if mix:
@@ -250,7 +298,25 @@ def assemble(
             _claim("recommendation", "Do not infer churn from this share alone.", compare),
         ]
     else:
-        return base, []
+        claims = [
+            _claim(
+                "verdict",
+                "The follow-up comparison could not establish a reliable cause for this window.",
+                compare,
+            ),
+            _claim(
+                "recommendation", "Hold off on changing the product based on this alert.", compare
+            ),
+        ]
+        base = base.model_copy(
+            update={
+                "top_hypothesis": None,
+                "ranked": [
+                    v.model_copy(update={"status": "open"}) if v.status == "supported" else v
+                    for v in base.ranked
+                ],
+            }
+        )
     if slate:
         o = slate.output
         claims.append(

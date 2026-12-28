@@ -15,6 +15,7 @@ import duckdb
 from gridcase.config import DB_PATH
 from gridcase.explain.brief import assemble
 from gridcase.followthrough import drill, follow_up, rerank
+from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import CaseRecord, get_case, save_case
 from gridcase.memory.reexplain import original_receipts
@@ -60,9 +61,12 @@ def replay(conn: duckdb.DuckDBPyConnection, case_id: str, backup: Path | None = 
     second = drill(conn, updated, after, ranked)
     mix_after = next((r for r in second if r.tool == "investigation.wallet_mix"), None)
     later = follow_up(conn, compare, at, case.conclusion)
-    if not mix_after or not later:
+    if not mix_after:
         raise ValueError("Incomplete follow-up")
-    claim, observations = later
+    observations: list[Receipt] = []
+    if later:
+        claim, observations = later
+        case.recheck["follow_up"] = claim.model_dump(mode="json")
     checked = rerank(ranked, updated, mix_after)
     case.top_hypothesis = next((v.id for v in checked if v.status == "supported"), None)
     case.verdicts = {v.id: "confirmed" if v.status == "supported" else v.status for v in checked}
@@ -73,7 +77,6 @@ def replay(conn: duckdb.DuckDBPyConnection, case_id: str, backup: Path | None = 
         diffs={v.id: {"before": v.status, "after": case.verdicts[v.id]} for v in ranked},
         old_receipts=[r.receipt_id for r in before + extra],
         new_receipts=[r.receipt_id for r in after + new],
-        follow_up=claim.model_dump(mode="json"),
     )
     case.receipts.extend(extra + new)
     if backup:

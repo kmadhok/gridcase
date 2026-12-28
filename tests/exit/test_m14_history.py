@@ -1,0 +1,90 @@
+"""History and future investigations must use the same evidence and cutoffs."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+from gridcase.explain.verifier import verify
+from gridcase.history import apply_history, prepare
+from gridcase.investigate import investigate, recheck
+from gridcase.memory.cases import CaseRecord, get_case, save_case
+from gridcase.memory.reexplain import original_receipts
+from gridcase.memory.retractions import retract_case
+from gridcase.planner.llm import FakeLLM
+from gridcase.store.db import connect
+from tests.polymarket_synth import AS_OF, WINDOW_START, add_trades, one_market_tripled
+
+
+def test_closed_case_replay_is_guarded_and_idempotent(market_store: Path, tmp_path: Path) -> None:
+    with connect(market_store) as c:
+        add_trades(c, one_market_tripled())
+        case = investigate(c, FakeLLM(), "volume_usd", AS_OF)
+        assert prepare(c, case.case_id) is None
+        add_trades(
+            c,
+            [
+                dict(
+                    ts=WINDOW_START + timedelta(days=1, hours=h, minutes=3),
+                    wallet="a",
+                    usd=21,
+                    condition_id="m1",
+                )
+                for h in range(7)
+            ],
+        )
+        recheck(c, case.case_id, AS_OF + timedelta(days=1))
+        old = get_case(c, case.case_id)
+        assert old.conclusion and old.recheck
+        old.conclusion.claims = []
+        old.recheck.pop("follow_up")
+        old.recheck["old_receipts"] = [
+            r.receipt_id for r in original_receipts(old) if not r.tool.startswith("investigation.")
+        ]
+        c.execute("DELETE FROM ledger WHERE tool LIKE 'investigation.%'")
+        save_case(c, old)
+        old = get_case(c, case.case_id)
+        prior = c.execute("SELECT * FROM learned_priors ORDER BY ALL").fetchall()
+        item = prepare(c, case.case_id)
+        assert item and get_case(c, case.case_id) == old
+        path = tmp_path / "backup.jsonl"
+        apply_history(c, [item], path)
+        assert CaseRecord.model_validate_json(path.read_text()) == old
+        new = get_case(c, case.case_id)
+        assert new.conclusion and new.conclusion.claims[0].section == "verdict"
+        assert new.recheck and "126" in new.recheck["follow_up"]["text"]
+        assert new.receipts[: len(old.receipts)] == old.receipts
+        assert not verify(new.conclusion, {r.receipt_id: r for r in original_receipts(new)}, True)[
+            1
+        ]
+        assert new.llm_usage == old.llm_usage and new.plan == old.plan
+        assert c.execute("SELECT * FROM learned_priors ORDER BY ALL").fetchall() == prior
+        assert prepare(c, case.case_id) is None
+        with pytest.raises(ValueError, match="changed"):
+            apply_history(c, [item], tmp_path / "again")
+        assert get_case(c, case.case_id) == new
+
+
+def test_incomplete_window_is_not_a_trading_signal(market_store: Path, tmp_path: Path) -> None:
+    with connect(market_store) as c:
+        case = investigate(c, FakeLLM(), "volume_usd", AS_OF + timedelta(days=1))
+        assert case.conclusion and case.conclusion.claims[0].section == "verdict"
+        assert "incomplete" in case.conclusion.claims[0].text
+        assert case.conclusion.top_hypothesis == "D0_DATA_PROBLEM"
+        recheck(c, case.case_id, AS_OF + timedelta(days=2))
+        old = get_case(c, case.case_id)
+        assert old.conclusion
+        old.conclusion.claims = []
+        old.conclusion.top_hypothesis = "D6_BROAD_BASED"
+        save_case(c, old)
+        item = prepare(c, case.case_id)
+        assert (
+            item
+            and item.after.conclusion
+            and item.after.conclusion.top_hypothesis == "D0_DATA_PROBLEM"
+        )
+        retract_case(c, case.case_id, "withdrawn")
+        assert prepare(c, case.case_id) is None
+        with pytest.raises(ValueError, match="changed"):
+            apply_history(c, [item], tmp_path / "retracted")
+        assert get_case(c, case.case_id) == old
