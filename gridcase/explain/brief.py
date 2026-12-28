@@ -34,7 +34,7 @@ def wallet_claims(compare: Receipt, mix: Receipt) -> list[Claim]:
         and abs(outside - baseline) < abs(o["share"] - baseline) / 2
     )
     if named:
-        why = f"Newly seen wallets trading {o['market']} stand out as the main explanation."
+        why = f"The strongest explanation is a surge in newly seen wallets trading {o['market']}."
     elif newer:
         why = "The bigger influence was the change in wallets first seen that day."
     elif newer is False:
@@ -111,15 +111,29 @@ def activity_claims(
     lead = segment(receipts, compare, LEADS.get(top or "", ""))
     market = segment(receipts, compare, "by.market")
     label = load_kpis()[0][k].label
-    headline = f"{label} was {amount(k, o['now'])} against the usual {amount(k, o['expected'])}."
+    headline = f"{label} reached {amount(k, o['now'])} versus the usual {amount(k, o['expected'])}."
     refs = [compare]
     if not o["change"]:
         headline += " There was no net change to explain."
     elif lead:
-        headline += f" The strongest signal was in {lead.output['top_segment']}."
+        name = lead.output["top_segment"]
+        if top == "D4_WHALES":
+            name = f"Trades of {name}"
+        elif top == "D3_NEW_TRADERS":
+            name = "Wallets first seen that day"
+        elif top == "D5_LONGSHOTS":
+            name = "Long-shot bets"
+        if lead.output.get("explained_by"):
+            headline += f" {name} led the shift in trading volume."
+        else:
+            headline += f" {name} led the {'decline' if o['change'] < 0 else 'increase'}."
         refs.append(lead)
     elif top == "D6_BROAD_BASED" and market:
-        headline += " The change was spread across markets."
+        headline += (
+            " Volume shifted across several markets."
+            if market.output.get("explained_by")
+            else " The change was spread across markets."
+        )
         refs.append(market)
     else:
         headline += " The checks did not isolate a single driver."
@@ -133,7 +147,7 @@ def activity_claims(
     )
     if lead and d.get("primary") == k and d.get("primary_expected") is not None:
         evidence = (
-            f"{prefix}{label.lower()} was {amount(k, d['primary_now'])} versus "
+            f"{prefix}{label.lower()} reached {amount(k, d['primary_now'])} versus "
             f"{amount(k, d['primary_expected'])} usually. "
             f"{load_kpis()[0][metric].label} reached {amount(metric, d['now'])} "
             f"versus {amount(metric, d['expected'])}."
@@ -166,15 +180,16 @@ def activity_claims(
         claims.append(alternative)
     elif market and market.output.get("top_share") is not None:
         alt = market.output
+        subject = "volume change" if alt.get("explained_by") else "change"
         qualifier = (
-            "The movement was concentrated"
+            f"One market dominated the {subject}"
             if alt["top_share"] >= 0.5
-            else "No individual market dominated"
+            else f"No individual market dominated the {subject}"
         )
         claims.append(
             _claim(
                 "alternatives",
-                f"{qualifier} in the market breakdown. "
+                f"{qualifier}. "
                 f"{alt['top_segment']} had the largest contribution in the direction of the move.",
                 market,
             )
