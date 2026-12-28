@@ -10,6 +10,7 @@ from typing import Any
 
 import duckdb
 
+from gridcase.explain.brief import assemble
 from gridcase.explain.explainer import explain, rank_hypotheses
 from gridcase.explain.schema import Conclusion, HypothesisVerdict
 from gridcase.investigate import change_size, explanation_caveats
@@ -144,6 +145,17 @@ def reexplain_case(
         conclusion, dropped, usage, overruled = explain(
             llm, case_id, ranked, receipts, context, require_model=True
         )
+        if case.conclusion and any(c.section for c in case.conclusion.claims):
+            if not conclusion.claims:
+                raise ValueError("model summary kept no verified claims")
+            extra = [
+                r for r in receipts if r.tool.startswith("investigation.") and r.as_of == case.as_of
+            ]
+            conclusion, rejected = assemble(conclusion, compare, receipts, extra)
+            dropped.extend(rejected)
+            required = {c.section for c in case.conclusion.claims if c.section}
+            if not required.issubset({c.section for c in conclusion.claims}):
+                raise ValueError("rewrite lost a verified investigation section")
         detail.update(usage.model_dump())
         detail.update(
             model=usage.model or getattr(llm, "model", type(llm).__name__),

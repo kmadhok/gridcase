@@ -88,3 +88,34 @@ def test_incomplete_window_is_not_a_trading_signal(market_store: Path, tmp_path:
         with pytest.raises(ValueError, match="changed"):
             apply_history(c, [item], tmp_path / "retracted")
         assert get_case(c, case.case_id) == old
+
+
+@pytest.mark.parametrize("paid_limit", [0, 10])
+def test_hourly_investigations_and_rewrites_keep_evidence(
+    market_store: Path, paid_limit: int
+) -> None:
+    from gridcase.market_alarm import WatchedSeries
+    from gridcase.market_watch import watch_markets
+    from gridcase.memory.reexplain import reexplain_case
+    from tests.unit.test_reexplain import RewriteLLM
+
+    with connect(market_store) as c:
+        add_trades(c, one_market_tripled())
+        series = WatchedSeries(kpi="volume_usd", filters={"category": "Sports"})
+        (cid,) = watch_markets(c, AS_OF, FakeLLM, FakeLLM, paid_limit, watched=[series])
+        old = get_case(c, cid)
+        assert old.conclusion and old.conclusion.claims[0].section == "verdict"
+        assert any(r.tool == "investigation.detail" for r in old.receipts)
+        recheck(c, cid, AS_OF + timedelta(days=1))
+        reexplain_case(c, RewriteLLM(), cid)
+        new = get_case(c, cid)
+        assert new.conclusion and new.conclusion.claims[0] == old.conclusion.claims[0]
+        assert {v.section for v in new.conclusion.claims} == {
+            "verdict",
+            "evidence",
+            "alternatives",
+            "recommendation",
+        }
+        assert not verify(new.conclusion, {r.receipt_id: r for r in original_receipts(new)}, True)[
+            1
+        ]

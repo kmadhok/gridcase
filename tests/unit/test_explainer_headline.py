@@ -165,11 +165,10 @@ def test_c_gap_plus_spike_headline_is_the_data_problem_even_if_the_model_says_ot
     case = investigate(db, PickingLLM("D1_ONE_MARKET"), "volume_usd", AS_OF)
     assert case.conclusion is not None
     status = {v.id: v.status for v in case.conclusion.ranked}
-    assert status["D0_DATA_PROBLEM"] == "supported" and status["D1_ONE_MARKET"] == "supported"
+    assert status["D0_DATA_PROBLEM"] == "supported" and status["D1_ONE_MARKET"] == "open"
     assert case.top_hypothesis == case.conclusion.top_hypothesis == "D0_DATA_PROBLEM"
-    assert case.conclusion.claims[0].text.startswith(
-        "The best-supported explanation is a problem with our data"
-    )
+    assert case.conclusion.claims[0].section == "verdict"
+    assert "incomplete" in case.conclusion.claims[0].text
     detail = _explain_span(db, case.case_id)
     assert detail["model_top_hypothesis"] == "D1_ONE_MARKET"
     assert detail["top_hypothesis"] == "D0_DATA_PROBLEM"

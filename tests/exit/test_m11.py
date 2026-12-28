@@ -100,7 +100,11 @@ def test_1_trace_records_order_parentage_failures_cost_and_counts(
         if s["status"] == "ok":
             assert receipts[s["detail"]["receipt_id"]].tool == s["name"]
     assert top[1]["detail"]["attempts"] == 2
-    assert top[4]["detail"] == {"kept": 1, "dropped": 1, "interpretation": 1}
+    assert case.conclusion and [c.section for c in case.conclusion.claims] == [
+        "verdict",
+        "recommendation",
+    ]
+    assert top[4]["detail"] == {"kept": 2, "dropped": 1, "interpretation": 1}
     totals = trace["totals"]
     assert totals["model_calls"] == 3
     assert totals["input_tokens"] == 500 and totals["output_tokens"] == 80
