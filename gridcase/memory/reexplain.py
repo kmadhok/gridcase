@@ -10,8 +10,10 @@ from typing import Any
 
 import duckdb
 
+from gridcase.explain.brief import assemble
 from gridcase.explain.explainer import explain, rank_hypotheses
 from gridcase.explain.schema import Conclusion, HypothesisVerdict
+from gridcase.followthrough import independent_drivers
 from gridcase.investigate import change_size, explanation_caveats
 from gridcase.ledger.schema import Receipt, canonical_json
 from gridcase.memory.cases import CaseRecord, get_case
@@ -54,7 +56,7 @@ def rebuild_ranking(
     the only available fallback because original effective priors were not persisted.
     """
     if case.conclusion is not None and case.conclusion.ranked:
-        return case.conclusion.ranked
+        return independent_drivers(case.conclusion.ranked, case.metric)
     assert case.plan is not None
     result = ExecutionResult(hypothesis_status={h: "open" for h in case.plan.hypotheses})
     for step in topological(case.plan.steps):
@@ -79,7 +81,7 @@ def rebuild_ranking(
         evaluate_hypotheses(case.plan, result)
     evaluate_hypotheses(case.plan, result)
     priors = {t.id: prior_for(t.id, case.metric, "all") for t in load_templates()}
-    return rank_hypotheses(result, priors, change_size(change))
+    return independent_drivers(rank_hypotheses(result, priors, change_size(change)), case.metric)
 
 
 def stored_context(case: CaseRecord, receipts: list[Receipt], compare: Receipt) -> dict[str, Any]:
@@ -144,6 +146,17 @@ def reexplain_case(
         conclusion, dropped, usage, overruled = explain(
             llm, case_id, ranked, receipts, context, require_model=True
         )
+        if case.conclusion and any(c.section for c in case.conclusion.claims):
+            if not conclusion.claims:
+                raise ValueError("model summary kept no verified claims")
+            extra = [
+                r for r in receipts if r.tool.startswith("investigation.") and r.as_of == case.as_of
+            ]
+            conclusion, rejected = assemble(conclusion, compare, receipts, extra)
+            dropped.extend(rejected)
+            required = {c.section for c in case.conclusion.claims if c.section}
+            if not required.issubset({c.section for c in conclusion.claims}):
+                raise ValueError("rewrite lost a verified investigation section")
         detail.update(usage.model_dump())
         detail.update(
             model=usage.model or getattr(llm, "model", type(llm).__name__),

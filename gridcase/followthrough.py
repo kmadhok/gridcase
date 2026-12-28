@@ -125,6 +125,17 @@ def mix_status(mix: Receipt | None, compare: Receipt) -> bool | None:
     return bool(undo_new > undo_returning)
 
 
+def independent_drivers(ranked: list[HypothesisVerdict], kpi: str) -> list[HypothesisVerdict]:
+    """The new-wallet split cannot independently explain the count of new wallets."""
+    if kpi != "new_traders":
+        return ranked
+    return [v for v in ranked if v.id != NEW] + [
+        v.model_copy(update={"status": "open", "margin": None, "coverage": None})
+        for v in ranked
+        if v.id == NEW
+    ]
+
+
 def rerank(
     ranked: list[HypothesisVerdict], compare: Receipt, mix: Receipt | None
 ) -> list[HypothesisVerdict]:
@@ -160,12 +171,52 @@ def amount(kpi: str, value: float) -> str:
     return f"{value:,.2f}" if unit == "ratio" else count_text(value)
 
 
+def limited_opening(conclusion: Conclusion) -> bool:
+    return conclusion.top_hypothesis == DATA or (
+        any(c.section == "verdict" for c in conclusion.claims)
+        and not any(c.section == "evidence" for c in conclusion.claims)
+    )
+
+
+def coverage_only(
+    conn: duckdb.DuckDBPyConnection,
+    compare: Receipt,
+    at: datetime,
+    receipts: list[Receipt],
+    verdicts: dict[str, str],
+) -> str | None:
+    """Later coverage can resolve the gap, but cannot confirm an unsupported opening cause."""
+    check = next(
+        (
+            r
+            for r in receipts
+            if r.as_of == at
+            and r.tool == "data.coverage"
+            and r.inputs["window"] == compare.inputs["window"]
+        ),
+        None,
+    )
+    for key in verdicts:
+        verdicts[key] = "open"
+    if not check or DATA not in verdicts:
+        return None
+    if (
+        check.output["complete"]
+        and not check.output.get("before_record_start")
+        and covered(conn, KpiWindow.model_validate(compare.inputs).window[1], at)
+    ):
+        verdicts[DATA] = "refuted"
+        return None
+    verdicts[DATA] = "confirmed"
+    return DATA
+
+
 def follow_up(
     conn: duckdb.DuckDBPyConnection, compare: Receipt, as_of: datetime, conclusion: Conclusion
 ) -> tuple[Claim, list[Receipt]] | None:
     q = KpiWindow.model_validate(compare.inputs)
     lo, hi = q.window
-    if hi - lo > timedelta(days=1) or compare.output.get("expected") is None:
+    if hi - lo > timedelta(days=1):
         return None
     q.window = (lo + timedelta(days=1), hi + timedelta(days=1))
     if q.window[1] > as_of or not covered(conn, q.window[1], as_of):
@@ -181,17 +232,24 @@ def follow_up(
     expected = compare.output["expected"]
     first = compare.output["now"]
     label = load_kpis()[0][q.kpi].label.lower()
-    if compare.output["lowest_past"] <= now <= compare.output["highest_past"]:
-        result = "within the original comparison range"
-    elif abs(now - expected) < abs(first - expected):
-        result = "closer to the original average"
+    if limited_opening(conclusion) or first is None or expected is None:
+        claim = Claim(
+            text=f"The same hours the next day showed {label} at {amount(q.kpi, now)}. "
+            "The original window does not support a reliable comparison.",
+            receipt_ids=[later.receipt_id, coverage.receipt_id],
+        )
     else:
-        result = "still outside the original comparison range"
-    claim = Claim(
-        text=f"The same hours the next day showed {label} at {amount(q.kpi, now)}, "
-        f"{result} (originally {amount(q.kpi, first)}, usual {amount(q.kpi, expected)}).",
-        receipt_ids=[later.receipt_id, compare.receipt_id, coverage.receipt_id],
-    )
+        if compare.output["lowest_past"] <= now <= compare.output["highest_past"]:
+            result = "within the original comparison range"
+        elif abs(now - expected) < abs(first - expected):
+            result = "closer to the original average"
+        else:
+            result = "still outside the original comparison range"
+        claim = Claim(
+            text=f"The same hours the next day showed {label} at {amount(q.kpi, now)}, "
+            f"{result} (originally {amount(q.kpi, first)}, usual {amount(q.kpi, expected)}).",
+            receipt_ids=[later.receipt_id, compare.receipt_id, coverage.receipt_id],
+        )
     verified, _ = verify(
         conclusion.model_copy(update={"claims": [claim]}),
         {r.receipt_id: r for r in [compare, later, coverage]},

@@ -103,6 +103,10 @@ def detail(conn: duckdb.DuckDBPyConnection, compare: Receipt, leader: Receipt | 
         "returning_share": "active_traders",
     }.get(q.kpi, "volume_usd")
     out, _ = kpi_compare(ctx, q)
+    if out["insufficient"] and leader is not None:
+        # A newly listed event may have no history. Compare broader activity in the
+        # original population, labelled with its own scope, rather than imputing zero.
+        return detail(conn, compare, None)
     if out["insufficient"]:
         raise ToolError("No comparable activity")
     if primary in ("volume_usd", "trades", "active_traders", "new_traders", "markets_traded"):

@@ -61,6 +61,12 @@ def saved_case(market_store: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Pat
     monkeypatch.setattr(config, "has_claude_key", lambda: True)
     conn = connect(market_store)
     case = investigate(conn, FakeLLM(), "volume_usd", AS_OF, filters={"category": "Sports"})
+    # These tests cover legacy free-text summaries. Structured rewrites have their
+    # own exit test with a real watch, a later recheck and the same fake model.
+    assert case.conclusion
+    for claim in case.conclusion.claims:
+        claim.section = None
+    save_case(conn, case)
     conn.execute("INSERT INTO learned_priors VALUES ('D1_ONE_MARKET', 'volume_usd', 'all', 2, 3)")
     retract_case(conn, case.case_id, "retain this retraction")
     conn.close()

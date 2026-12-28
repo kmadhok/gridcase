@@ -220,6 +220,14 @@ def _headline(top: str) -> Claim:
     )
 
 
+def _leading_driver(ranked: list[HypothesisVerdict], context: dict[str, Any] | None) -> str | None:
+    if context and context.get("kpi") == "new_traders":
+        return next(
+            (v.id for v in ranked if v.status == "supported" and v.id != "D3_NEW_TRADERS"), None
+        )
+    return next((v.id for v in ranked if v.status != "refuted"), None)
+
+
 def template_conclusion(
     case_id: str,
     ranked: list[HypothesisVerdict],
@@ -227,7 +235,7 @@ def template_conclusion(
     context: dict[str, Any] | None = None,
 ) -> Conclusion:
     claims = [c for c in (_claim_for(r) for r in receipts) if c is not None]
-    top = next((v.id for v in ranked if v.status != "refuted"), None)
+    top = _leading_driver(ranked, context)
     if top is not None:
         claims.append(_headline(top))
     return Conclusion(case_id=case_id, top_hypothesis=top, ranked=ranked, claims=claims)
@@ -267,8 +275,8 @@ def explain(
     *,
     require_model: bool = False,
 ) -> tuple[Conclusion, list[str], LLMUsage, str | None]:
-    """The ranker, not the model, picks the headline cause: `top_hypothesis` is always the first
-    non-refuted entry of `ranked`. The fourth value is the model's own pick when it named a
+    """The ranker, not the model, picks the headline cause: `top_hypothesis` uses the first eligible
+    entry of `ranked`. The fourth value is the model's own pick when it named a
     different one (None when it agreed or named none), for the case trace. On a disagreement,
     every model claim worded as a headline is dropped, whatever driver name it uses, and the
     ranker's headline leads. With require_model, a missing model answer raises
@@ -279,7 +287,7 @@ def explain(
         if require_model:
             raise TemplateFallback(usage)
         conclusion = template_conclusion(case_id, ranked, receipts, context)
-    top = next((v.id for v in ranked if v.status != "refuted"), None)
+    top = _leading_driver(ranked, context)
     model_top = conclusion.top_hypothesis
     overruled = model_top if model_top is not None and model_top != top else None
     claims = conclusion.claims
