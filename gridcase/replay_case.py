@@ -104,4 +104,5 @@ if __name__ == "__main__":
         if result.conclusion and result.recheck:
             for item in result.conclusion.claims:
                 print(item.text)
-            print(result.recheck["follow_up"]["text"])
+            if result.recheck.get("follow_up"):
+                print(result.recheck["follow_up"]["text"])

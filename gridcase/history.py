@@ -20,9 +20,11 @@ from gridcase.followthrough import (
     LEADS,
     NEW,
     can_drill,
+    coverage_only,
     drill,
     follow_up,
     independent_drivers,
+    limited_opening,
     segment,
 )
 from gridcase.investigate import within_usual_range
@@ -31,6 +33,7 @@ from gridcase.memory.cases import CaseRecord, get_case, save_case
 from gridcase.memory.reexplain import original_receipts
 from gridcase.memory.retractions import get_retraction
 from gridcase.replay_case import replay
+from gridcase.semantic.kpis import segment_label
 from gridcase.tools.base import run_tool
 
 
@@ -54,17 +57,22 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
         or any(r.tool.startswith("investigation.") for r in old.receipts)
     ):
         return None
-    if old.metric == "returning_share":
-        return Revision(old, replay(conn, case_id))
     before = original_receipts(old)
-    compare = next(r for r in before if r.tool == "kpi.compare" and r.as_of == old.as_of)
-    if compare.inputs["kpi"] != old.metric or not any(
-        r.tool == "data.coverage"
-        and r.as_of == old.as_of
-        and r.inputs["window"] == compare.inputs["window"]
-        for r in before
+    compare = next((r for r in before if r.tool == "kpi.compare" and r.as_of == old.as_of), None)
+    if (
+        not compare
+        or compare.inputs["kpi"] != old.metric
+        or segment_label(compare.inputs.get("filters", {})) != old.entity
+        or not any(
+            r.tool == "data.coverage"
+            and r.as_of == old.as_of
+            and r.inputs["window"] == compare.inputs["window"]
+            for r in before
+        )
     ):
         raise ValueError(f"Missing original scope for {case_id}")
+    if old.metric == "returning_share" and can_drill(conn, compare, before):
+        return Revision(old, replay(conn, case_id))
     ranked = independent_drivers(old.conclusion.ranked, old.metric)
     # Older model headlines sometimes overruled the stored ranking.
     top = next((v.id for v in ranked if v.status == "supported"), None)
@@ -104,6 +112,11 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
             )
             case.recheck["new_top"] = case.top_hypothesis
     at = datetime.fromisoformat(case.recheck["as_of"])
+    if limited_opening(answer):
+        case.top_hypothesis = coverage_only(conn, compare, at, old.receipts, case.verdicts)
+        case.recheck.update(new_top=case.top_hypothesis, verdicts=case.verdicts)
+        for key, diff in case.recheck["diffs"].items():
+            diff["after"] = case.verdicts.get(key, "open")
     later = follow_up(conn, compare, at, answer)
     if later:
         claim, observations = later
@@ -117,6 +130,8 @@ def apply_history(conn: duckdb.DuckDBPyConnection, changes: list[Revision], back
     """Commit the complete batch or nothing. Never ingest external case files."""
     if not changes:
         return
+    if len({x.before.case_id for x in changes}) != len(changes):
+        raise ValueError("Duplicate case in replay batch")
     conn.execute("BEGIN TRANSACTION")
     try:
         with backup.open("x", encoding="utf-8") as dest:

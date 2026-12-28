@@ -65,9 +65,12 @@ def test_closed_case_replay_is_guarded_and_idempotent(market_store: Path, tmp_pa
         assert get_case(c, case.case_id) == new
 
 
-def test_incomplete_window_is_not_a_trading_signal(market_store: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("metric", ["volume_usd", "returning_share"])
+def test_incomplete_window_is_not_a_trading_signal(
+    market_store: Path, tmp_path: Path, metric: str
+) -> None:
     with connect(market_store) as c:
-        case = investigate(c, FakeLLM(), "volume_usd", AS_OF + timedelta(days=1))
+        case = investigate(c, FakeLLM(), metric, AS_OF + timedelta(days=1))
         assert case.conclusion and case.conclusion.claims[0].section == "verdict"
         assert "incomplete" in case.conclusion.claims[0].text
         assert case.conclusion.top_hypothesis == "D0_DATA_PROBLEM"
@@ -75,7 +78,12 @@ def test_incomplete_window_is_not_a_trading_signal(market_store: Path, tmp_path:
         old = get_case(c, case.case_id)
         assert old.conclusion
         old.conclusion.claims = []
-        old.conclusion.top_hypothesis = "D6_BROAD_BASED"
+        assert old.recheck
+        old.top_hypothesis = old.conclusion.top_hypothesis = "D6_BROAD_BASED"
+        old.recheck["new_top"] = old.top_hypothesis
+        old.verdicts["D6_BROAD_BASED"] = "confirmed"
+        old.recheck["verdicts"]["D6_BROAD_BASED"] = "confirmed"
+        old.recheck["diffs"]["D6_BROAD_BASED"]["after"] = "confirmed"
         save_case(c, old)
         item = prepare(c, case.case_id)
         assert (
@@ -83,6 +91,12 @@ def test_incomplete_window_is_not_a_trading_signal(market_store: Path, tmp_path:
             and item.after.conclusion
             and item.after.conclusion.top_hypothesis == "D0_DATA_PROBLEM"
         )
+        assert item.after.top_hypothesis == "D0_DATA_PROBLEM"
+        assert item.after.recheck and item.after.recheck["new_top"] == "D0_DATA_PROBLEM"
+        assert item.after.verdicts["D6_BROAD_BASED"] == "open"
+        assert item.after.recheck["diffs"]["D6_BROAD_BASED"]["after"] == "open"
+        with pytest.raises(ValueError, match="Duplicate"):
+            apply_history(c, [item, item], tmp_path / "duplicate")
         retract_case(c, case.case_id, "withdrawn")
         assert prepare(c, case.case_id) is None
         with pytest.raises(ValueError, match="changed"):

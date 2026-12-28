@@ -19,7 +19,15 @@ from gridcase.actions.publish import publish_case
 from gridcase.explain.brief import assemble
 from gridcase.explain.explainer import explain, rank_hypotheses
 from gridcase.explain.schema import Conclusion
-from gridcase.followthrough import NEW, drill, independent_drivers, rerank, save_follow_up
+from gridcase.followthrough import (
+    NEW,
+    coverage_only,
+    drill,
+    independent_drivers,
+    limited_opening,
+    rerank,
+    save_follow_up,
+)
 from gridcase.ledger.schema import Receipt
 from gridcase.ledger.store import write_receipt
 from gridcase.memory.cases import (
@@ -208,7 +216,7 @@ def explanation_caveats(
     """Evidence limitations applied to both initial and rewritten explanations."""
     notes = list(conclusion.caveats)
     usual = within_usual_range(compare_output)
-    if usual:
+    if usual and not limited_opening(conclusion):
         notes.append(usual)
     if step_errors:
         failed = ", ".join(
@@ -331,6 +339,8 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
             )
         else:
             verdicts[h] = "open"
+    if first and limited_opening(case.conclusion):
+        new_top = coverage_only(conn, first, as_of, result.receipts, verdicts)
     diffs = {
         h: {
             "before": next((v.status for v in case.conclusion.ranked if v.id == h), None),
