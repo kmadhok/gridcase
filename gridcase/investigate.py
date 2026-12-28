@@ -283,19 +283,37 @@ def recheck(conn: duckdb.DuckDBPyConnection, case_id: str, as_of: datetime) -> R
     first = next((r for r in case.receipts if r.tool == "kpi.compare"), None)
     ranked = rank_hypotheses(result, priors, change_size(first.output) if first else 0.0)
     if first and case.metric == "returning_share":
-        updated = run_tool(conn, "kpi.compare", first.inputs, as_of, case_id=case_id)
-        result.receipts.append(updated)
-        extra = drill(conn, updated, result.receipts, ranked)
+        updated = next(
+            (r for r in result.receipts if r.tool == "kpi.compare" and r.inputs == first.inputs),
+            None,
+        )
+        try:
+            if updated is None:
+                updated = run_tool(conn, "kpi.compare", first.inputs, as_of, case_id=case_id)
+                result.receipts.append(updated)
+            extra = drill(conn, updated, result.receipts, ranked)
+        except ToolError as exc:
+            result.errors["wallet_mix"] = str(exc)
+            extra = []
         for r in extra:
             write_receipt(conn, case_id, r)
         result.receipts.extend(extra)
         ranked = rerank(
-            ranked, updated, next((r for r in extra if r.tool == "investigation.wallet_mix"), None)
+            ranked,
+            updated or first,
+            next((r for r in extra if r.tool == "investigation.wallet_mix"), None),
         )
         for v in ranked:
             result.evaluation[v.id] = {"supported": False, "refuted": True}.get(v.status)
             result.hypothesis_status[v.id] = v.status
-    new_top = next((v.id for v in ranked if v.status == "supported"), None)
+    new_top = next(
+        (
+            v.id
+            for v in ranked
+            if v.status == "supported" or (case.metric != "returning_share" and v.status == "open")
+        ),
+        None,
+    )
     verdicts: dict[str, str] = {}
     for h in plan.hypotheses:
         truth = result.evaluation.get(h)

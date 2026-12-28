@@ -482,7 +482,7 @@ def test_3_respects_filters_quotes_limits_gaps_and_as_of(
     assert r_sports.output["outside_new"] == 0
     assert r_sports.output["expected_outside_new"] == pytest.approx(0.0)
 
-    # Category=Crypto tests apostrophe escaping in market filter + single-market without_market_share
+    # A quoted title and a single market with no outside wallets.
     r_crypto = wallet_mix(
         db, _compare(db, window, as_of, filters={"category": "Crypto"}, baseline_days=3)
     )
@@ -610,7 +610,7 @@ def test_5_zero_new_wallets_and_tie_breaking_and_zero_counterfactual_denominator
             "trade_id": "z7",
         }
     )
-    # Day 4: 0 returning today, and day 2 had 0 new (baseline_days=1 from day 2 -> returning=0, expected_new=0)
+    # No returning wallets on day four.
     d4 = DAY0 + timedelta(days=4, hours=10)
     rows.append(
         {"ts": d4, "wallet": "only_new", "usd": 10.0, "condition_id": "c_big", "trade_id": "z8"}
@@ -637,8 +637,7 @@ def test_5_zero_new_wallets_and_tie_breaking_and_zero_counterfactual_denominator
     assert r_tie.output["market"] == "Big Fight"
     assert r_tie.output["market_new"] == 1
 
-    # returning=0 and expected_new=0 (using only day 2 where new=0? wait: day 4 - 1 is day 3 which had new=2;
-    # test zero counterfactual denominator on a fresh day with baseline_days=1)
+    # A zero denominator when there are no returners and no new wallets expected.
     d5 = DAY0 + timedelta(days=5, hours=10)
     d6 = DAY0 + timedelta(days=6, hours=10)
     add_trades(
@@ -748,3 +747,21 @@ def test_6_rejects_unsafe_and_missing_conditions_with_tool_error(
     )
     with pytest.raises(ToolError):
         wallet_mix(db, no_base_slice)
+
+
+def test_only_days_with_a_defined_share_count(db: duckdb.DuckDBPyConnection) -> None:
+    _seed_returning_wallets(db, ["a", "b"])
+    start = DAY0 + timedelta(days=7, hours=12)
+    add_trades(
+        db,
+        [
+            dict(ts=start - timedelta(days=1), wallet=w, usd=3.0, condition_id="c_big")
+            for w in ["a", "b", "first"]
+        ]
+        + [dict(ts=start, wallet=w, usd=3.0, condition_id="c_big") for w in ["a", "second"]],
+    )
+    compare = _compare(db, (start, start + timedelta(hours=1)), start + timedelta(hours=2))
+    mix = wallet_mix(db, compare).output
+    assert mix["baseline_days_used"] == compare.output["baseline_days_used"] == 1
+    assert mix["expected_new"] == mix["market_expected_new"] == 1
+    assert mix["expected_returning"] == 2

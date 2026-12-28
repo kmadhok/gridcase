@@ -47,7 +47,7 @@ export const STATUS: Record<string, { label: string; tone: "good" | "bad" | "neu
 export const TIERS: Record<string, { label: string; blurb: string }> = {
   governed: { label: "measured", blurb: "read straight from the data, with the exact query attached" },
   derived: { label: "computed", blurb: "calculated from measured numbers" },
-  inferred: { label: "interpretation", blurb: "the writer's judgement; no evidence link" },
+  inferred: { label: "interpretation", blurb: "the writer’s judgment based on the available evidence" },
 };
 
 export const CASE_STATES: Record<string, string> = {

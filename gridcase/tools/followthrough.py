@@ -296,12 +296,14 @@ def wallet_mix(conn: duckdb.DuckDBPyConnection, compare: Receipt) -> Receipt:
         prior_new, prior_ret = _prior_trader_counts(
             ctx, parsed.filters, parsed.limits, windows, hours
         )
+        # kpi.compare omits undefined shares (no active wallets in that slice).
+        windows = [w for w in windows if prior_new[w[0].date()] + prior_ret[w[0].date()] > 0]
+        if not windows:
+            raise ToolError(f"{TOOL_NAME}: no baseline active wallets in prior windows")
         n_days = len(windows)
         expected_new = sum(prior_new.values()) / n_days
         expected_ret = sum(prior_ret.values()) / n_days
         expected_active = expected_new + expected_ret
-        if expected_active <= 0:
-            raise ToolError(f"{TOOL_NAME}: no baseline active wallets in prior windows")
 
         share = ret_n / active_n
         denom_typ_new = ret_n + expected_new
