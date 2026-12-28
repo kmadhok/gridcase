@@ -28,7 +28,7 @@ export const HYPOTHESES: Record<string, { name: string; short: string; blurb: st
   D0_DATA_PROBLEM: { name: "Data problem", short: "Data", blurb: "Our collector missed trades or the feed stalled, so the numbers aren't real movement." },
   D1_ONE_MARKET: { name: "One market", short: "Market", blurb: "A single market accounts for most of the change: news, a live match, a resolution." },
   D2_ONE_CATEGORY: { name: "One category", short: "Category", blurb: "One category (sports, politics, crypto…) accounts for most of the change." },
-  D3_NEW_TRADERS: { name: "New traders", short: "New", blurb: "Wallets new to Polymarket drive the change: an acquisition wave, or its absence." },
+  D3_NEW_TRADERS: { name: "New traders", short: "New", blurb: "Wallets we had not seen before (since our record began) drive the change: an acquisition wave, or its absence." },
   D4_WHALES: { name: "A few big trades", short: "Whales", blurb: "Trades of $1k and up drive the change, not ordinary traders." },
   D5_LONGSHOTS: { name: "Long-shot bets", short: "Long shots", blurb: "Bets on outcomes priced under 20% drive the change." },
   D6_BROAD_BASED: { name: "A broad shift", short: "Broad", blurb: "The change is spread across many markets: a platform-wide shift." },
@@ -47,7 +47,7 @@ export const STATUS: Record<string, { label: string; tone: "good" | "bad" | "neu
 export const TIERS: Record<string, { label: string; blurb: string }> = {
   governed: { label: "measured", blurb: "read straight from the data, with the exact query attached" },
   derived: { label: "computed", blurb: "calculated from measured numbers" },
-  inferred: { label: "interpretation", blurb: "the writer's judgement; no evidence link" },
+  inferred: { label: "interpretation", blurb: "the writer’s judgment based on the available evidence" },
 };
 
 export const CASE_STATES: Record<string, string> = {
@@ -85,6 +85,10 @@ export function stepQuestion(tool: string, inputs: Record<string, unknown> = {})
     case "by.trader": return "New traders or returning ones?" + suffix;
     case "by.odds": return "Long shots or favourites?" + suffix;
     case "by.kind": return "Recurring 5-minute markets or real events?" + suffix;
+    case "investigation.wallet_mix": return "First-seen wallets or returning ones?" + suffix;
+    case "investigation.matchups": return "How many same-day matchups traded?" + suffix;
+    case "investigation.follow_up": return "Did the change persist the next day?";
+    case "investigation.detail": return "Did activity change in the leading segment?" + suffix;
     case "kpi.alarm": return "Why was this investigation opened?";
     case "digest.totals": return "How did the period compare with the one before?";
     case "digest.share_shift": return "Which category gained share of volume?";

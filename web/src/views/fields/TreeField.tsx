@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { CaseFull } from "../../api";
+import { isStructured, type CaseFull } from "../../api";
 import { pct } from "../../components";
 import { STATUS, hypothesisName, kpiLabel, segmentName, stepQuestion } from "../../labels";
 import { FieldCanvas } from "./FieldCanvas";
@@ -23,9 +23,10 @@ function tree(c: CaseFull): Scene {
   // The data check is tested first, so it grows first.
   ids.sort((a, b) => Number(b === D0) - Number(a === D0));
   const top = c.conclusion?.top_hypothesis ?? null;
+  const scored = !isStructured(c.conclusion?.claims); // a structured case's scores are not likelihoods
   const hyps = ids.map((id) => {
     const v = ranked.find((x) => x.id === id);
-    const words = v ? ` · ${STATUS[v.status]?.label ?? v.status}${v.status !== "refuted" ? ` · ${pct(v.confidence)} likely` : ""}` : "";
+    const words = v ? ` · ${STATUS[v.status]?.label ?? v.status}${scored && v.status !== "refuted" ? ` · ${pct(v.confidence)} likely` : ""}` : "";
     return { id, label: `${hypothesisName(id)}${words}` };
   });
   const steps = (c.plan?.steps ?? []).map((s) => ({

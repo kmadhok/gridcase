@@ -110,7 +110,9 @@ def read_trace(conn: duckdb.DuckDBPyConnection, case_id: str) -> dict[str, Any]:
     # The free standard playbook goes through the same plan/explain steps without a model;
     # its spans carry no model name and are not model calls.
     models = [s for s in spans if s["kind"] == "llm" and s["detail"].get("model")]
-    execute = {s["seq"] for s in spans if s["kind"] == "stage" and s["name"] == "execute"}
+    execute = {
+        s["seq"] for s in spans if s["kind"] == "stage" and s["name"] in {"execute", "drill"}
+    }
     checks = [s for s in spans if s["kind"] == "tool" and s["parent_seq"] in execute]
     return {
         "recorded": bool(spans),

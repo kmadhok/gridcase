@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type CaseFull, type Claim, type Receipt, type Step, type Verdict } from "../api";
+import { api, isStructured, type CaseFull, type Claim, type ClaimSection, type Receipt, type Step, type Verdict } from "../api";
 import { HypothesisName, Panel, StatusBadge, TierBadge, pct } from "../components";
 import { CASE_STATES, HYPOTHESES, KPIS, TIERS, fmtTime, fmtValue, kpiLabel, segmentName, stepQuestion } from "../labels";
 import { AskPanel } from "./AskPanel";
@@ -7,14 +7,14 @@ import { ReceiptCard } from "./ReceiptCard";
 import { TraceView } from "./TraceView";
 import { TreeField } from "./fields/TreeField";
 
-function ClaimRow({ claim, i, receipts }: { claim: Claim; i: number; receipts: Record<string, Receipt> }) {
+function ClaimRow({ claim, testId, receipts, lead = false }: { claim: Claim; testId: string; receipts: Record<string, Receipt>; lead?: boolean }) {
   const [open, setOpen] = useState(false);
   const cited = claim.receipt_ids.map((id) => receipts[id]).filter(Boolean);
   return (
     <li className="border-b border-dashed border-rule py-3 last:border-0">
-      <button data-testid={`claim-${i}`} onClick={() => setOpen((o) => !o)} className="group flex w-full cursor-pointer flex-wrap items-start gap-x-3 gap-y-1 text-left sm:flex-nowrap" aria-expanded={open}>
+      <button data-testid={testId} onClick={() => setOpen((o) => !o)} className="group flex w-full cursor-pointer flex-wrap items-start gap-x-3 gap-y-1 text-left sm:flex-nowrap" aria-expanded={open}>
         <TierBadge tier={claim.tier} />
-        <span className="min-w-0 flex-1 basis-full text-[15px] leading-relaxed text-ink-soft sm:basis-auto">{claim.text}</span>
+        <span className={`min-w-0 flex-1 basis-full sm:basis-auto ${lead ? "display text-2xl leading-tight text-ink" : "text-[15px] leading-relaxed text-ink-soft"}`}>{claim.text}</span>
         <span className="whitespace-nowrap text-xs text-ink-muted underline decoration-rule underline-offset-4 transition-colors duration-150 group-hover:text-accent">{cited.length ? `${open ? "hide" : "show"} evidence (${cited.length})` : "no evidence link"}</span>
       </button>
       {open && (cited.length ? cited.map((r) => <ReceiptCard key={r.receipt_id} r={r} />) : <p className="mt-2 text-xs text-ink-muted">An interpretation: nothing in the data backs this sentence directly.</p>)}
@@ -39,10 +39,11 @@ function outranks(ranked: Verdict[], top: string): boolean {
   return first?.id === top && ranked.some((v) => v.status !== "refuted" && v.confidence > first.confidence);
 }
 
-function DriverCard({ v, isTop, c }: { v: Verdict; isTop: boolean; c: CaseFull }) {
+function DriverCard({ v, isTop, c, scored }: { v: Verdict; isTop: boolean; c: CaseFull; scored: boolean }) {
   const [open, setOpen] = useState(false);
   const steps = (c.plan?.steps ?? []).filter((s) => s.hypothesis_ids.includes(v.id));
-  const ranFor = (s: Step) => c.receipts.find((r) => r.tool === s.tool && canonical(r.inputs) === canonical(s.inputs));
+  const mix = v.id === "D3_NEW_TRADERS" && c.receipts.find((r) => r.tool === "investigation.wallet_mix" && r.as_of === c.as_of);
+  const ranFor = (s: Step) => (mix && s.tool === "by.trader") ? mix : c.receipts.find((r) => r.tool === s.tool && canonical(r.inputs) === canonical(s.inputs));
   const cited = new Set(steps.map((s) => ranFor(s)?.receipt_id));
   const claims = (c.conclusion?.claims ?? []).filter((cl) => cl.receipt_ids.some((id) => cited.has(id)));
   return (
@@ -50,9 +51,11 @@ function DriverCard({ v, isTop, c }: { v: Verdict; isTop: boolean; c: CaseFull }
       <button data-testid={`driver-${v.id}`} onClick={() => setOpen((o) => !o)} className="group w-full cursor-pointer text-left" aria-expanded={open}>
         <div className="flex items-start justify-between gap-2"><span className="text-[15px] leading-snug"><HypothesisName id={v.id} /></span><StatusBadge status={v.status} /></div>
         <div className="mt-1 text-xs leading-snug text-ink-muted">{HYPOTHESES[v.id]?.blurb}</div>
-        <div className="tabular mt-2 text-xs font-medium text-ink-soft">
-          {pct(v.confidence)} likely{v.coverage !== null && v.status !== "refuted" ? ` · explains ${pct(v.coverage)} of the gap` : ""}
-        </div>
+        {scored && (
+          <div className="tabular mt-2 text-xs font-medium text-ink-soft">
+            {pct(v.confidence)} likely{v.coverage !== null && v.status !== "refuted" ? ` · explains ${pct(v.coverage)} of the gap` : ""}
+          </div>
+        )}
         <div className="mt-1.5 text-xs text-ink-muted underline decoration-rule underline-offset-4 transition-colors duration-150 group-hover:text-accent">{open ? "hide" : "show"} how it was tested ({steps.length})</div>
       </button>
       {open && (
@@ -72,6 +75,13 @@ function DriverCard({ v, isTop, c }: { v: Verdict; isTop: boolean; c: CaseFull }
     </li>
   );
 }
+
+/** The sections of a structured answer shown under the verdict, in reading order. */
+const SECTIONS: { id: ClaimSection; title: string }[] = [
+  { id: "evidence", title: "What the evidence shows" },
+  { id: "alternatives", title: "Other explanations checked" },
+  { id: "recommendation", title: "What to do" },
+];
 
 function TriggerNote({ r }: { r: Receipt }) {
   const [open, setOpen] = useState(false);
@@ -112,6 +122,12 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
   const top = c.conclusion?.top_hypothesis;
   const failed = Object.keys(c.step_errors ?? {}).length;
   const trigger = c.receipts.find((r) => r.tool === "kpi.alarm" && r.output.status === "alarm");
+  // Sentences keep their place in the conclusion as their id, whichever section shows them.
+  const claims = (c.conclusion?.claims ?? []).map((claim, i) => ({ claim, i }));
+  const structured = isStructured(c.conclusion?.claims);
+  const inSection = (s: ClaimSection) => claims.filter(({ claim }) => (claim.section ?? "evidence") === s);
+  const rows = (list: typeof claims, lead = false) => list.map(({ claim, i }) => <ClaimRow key={i} claim={claim} testId={`claim-${i}`} receipts={receipts} lead={lead} />);
+  const followUp = c.recheck?.follow_up;
 
   return (
     <div className="space-y-4">
@@ -135,13 +151,19 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
         </p>
       )}
       {trigger && <TriggerNote r={trigger} />}
+      {structured && inSection("verdict").length > 0 && (
+        <section data-testid="verdict" className="panel rounded-3xl border border-accent p-5 md:p-6">
+          <h2 className="label mb-1.5">The answer</h2>
+          <ul>{rows(inSection("verdict"), true)}</ul>
+        </section>
+      )}
       {/* minmax(0,1fr): the query <pre> must scroll inside its column, not widen the page */}
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-        <Panel title="Possible drivers" hint="Each one was tested against the numbers." className="min-w-0">
+        <Panel title="Possible drivers" hint="Checks without enough evidence stay open." className={structured ? "min-w-0 max-lg:order-3" : "min-w-0"}>
           <ol className="space-y-2" data-testid="hypothesis-tree">
-            {ranked.map((v) => <DriverCard key={v.id} v={v} isTop={v.id === top} c={c} />)}
+            {ranked.map((v) => <DriverCard key={v.id} v={v} isTop={v.id === top} c={c} scored={!structured} />)}
           </ol>
-          {top && outranks(ranked, top) && (
+          {!structured && top && outranks(ranked, top) && (
             <p data-testid="rank-note" className="mt-3 text-xs leading-snug text-ink-muted">
               Listed by cause, not by score: a data problem comes first, then supported causes that explain most of the gap, then what follows from them.
             </p>
@@ -152,10 +174,21 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
           hint={`Every sentence is tagged: ${TIERS.governed.label} = ${TIERS.governed.blurb}; ${TIERS.derived.label} = ${TIERS.derived.blurb}; ${TIERS.inferred.label} = ${TIERS.inferred.blurb}.`}
           className="min-w-0"
         >
-          {top && <p className="display mb-2 text-2xl leading-tight">Best-supported cause: <HypothesisName id={top} /></p>}
-          <ul data-testid="claims">
-            {(c.conclusion?.claims ?? []).map((cl, i) => <ClaimRow key={i} claim={cl} i={i} receipts={receipts} />)}
-          </ul>
+          {structured ? (
+            <div data-testid="claims" className="space-y-5">
+              {SECTIONS.map(({ id, title }) => inSection(id).length > 0 && (
+                <section key={id} data-testid={`section-${id}`} className={id === "recommendation" ? "rounded-xl bg-blush px-4 py-3" : ""}>
+                  <h3 className="label">{title}</h3>
+                  <ul>{rows(inSection(id))}</ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <>
+              {top && <p className="display mb-2 text-2xl leading-tight">Best-supported cause: <HypothesisName id={top} /></p>}
+              <ul data-testid="claims">{rows(claims)}</ul>
+            </>
+          )}
           {(c.conclusion?.caveats ?? []).map((cv, i) => (
             <p key={i} className="warn mt-3 text-sm">Note: {cv}</p>
           ))}
@@ -169,10 +202,26 @@ export function CaseView({ id, initial }: { id: string; initial?: CaseFull }) {
                   {c.step_errors?.[s.step_id] && <span className="accent"> · couldn't run</span>}
                 </li>
               ))}
+              {c.receipts.filter((r) => r.as_of === c.as_of && r.tool.startsWith("investigation.")).map((r) => (
+                <li key={r.receipt_id}><span className="text-ink-muted">Follow-through · </span>{stepQuestion(r.tool, r.inputs)}</li>
+              ))}
             </ol>
             {failed > 0 && <p className="mt-3 text-xs text-ink-muted">{failed} check{failed === 1 ? "" : "s"} couldn't run (usually data not published yet); the conclusion says so.</p>}
           </Panel>
           <Panel title="Follow-up check" hint="Every investigation is re-run a day later: did the change hold, and does the answer still stand?">
+            {followUp && (
+              <div data-testid="follow-up" className="mb-4">
+                <h3 className="text-xs font-medium text-ink">What happened afterwards</h3>
+                <p className="text-xs leading-snug text-ink-muted">The same hours the next day, verified on {fmtTime(c.recheck?.as_of)}.</p>
+                <ul><ClaimRow claim={followUp} testId="follow-up-claim" receipts={receipts} /></ul>
+              </div>
+            )}
+            {followUp && (
+              <div data-testid="rerun" className="mb-2">
+                <h3 className="text-xs font-medium text-ink">Same hours, checked again</h3>
+                <p className="text-xs leading-snug text-ink-muted">The original checks re-run on the original window, now that more data is in.</p>
+              </div>
+            )}
             {c.recheck ? (
               <div className="overflow-x-auto rounded-xl border border-rule">
               <table className="w-full border-collapse text-xs text-ink-soft" data-testid="verify-diff">

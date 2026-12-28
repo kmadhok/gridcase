@@ -228,3 +228,15 @@ dimensions:
   first_seen_day:
     label: First day in our record
     sql: strftime(CAST(first_ts AS DATE), '%Y-%m-%d')
+  matchup:
+    label: Same-day matchup
+    description: Sports event keys with two competitors and a date matching the UTC trade day. Related prop markets share a key. This samples matchups traded, not the live schedule.
+    sql: >-
+      CASE WHEN m_category = 'Sports' AND
+      regexp_extract(event_slug, '^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-([0-9]{4}-[0-9]{2}-[0-9]{2})(-|$)', 1)
+      = strftime(ts, '%Y-%m-%d')
+      THEN regexp_extract(event_slug, '^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-[0-9]{4}-[0-9]{2}-[0-9]{2}') END
+  utc_hour:
+    label: UTC hour
+    description: Two-digit UTC hour of the trade (00 to 23).
+    sql: strftime(ts, '%H')

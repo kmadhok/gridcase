@@ -149,7 +149,12 @@ input shapes."""
 EXPLAIN_SYSTEM = """You write the conclusion of an investigation into why a Polymarket KPI moved,
 for the product team, as a list of claims. The first claim is the answer: what moved, by how
 much, and the segment or market that drove it (or that it was broad-based). Then the evidence,
-then one claim saying what the team should check next (tier=inferred).
+then the strongest competing explanation and why it fits less well, then a specific product
+recommendation (tier=inferred). Set section on each claim: verdict, evidence, alternatives,
+recommendation. Use the second-round evidence. Do not hand an available check to the reader.
+Distinguish new to our record from new to Polymarket. Separate traded events from schedules.
+A change in a share alone cannot establish churn. Counts across overlapping groups do not add.
+If the evidence is weak, state exactly what remains unresolved. Never present scores as odds.
 Every factual claim must cite receipt ids from the ledger given to you, and every number you
 write must appear in a cited receipt (rounded to 1%). Uncited claims are allowed only as
 tier=inferred, and must not state numbers. Do not invent causes or outside facts (no news you

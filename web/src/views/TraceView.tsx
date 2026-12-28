@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   compare: "Measured the change",
   plan: "Planned the checks",
   execute: "Ran the checks",
+  drill: "Tested the leading explanation",
   explain: "Wrote the explanation",
   verify: "Checked every sentence against the evidence",
   publish: "Saved the case",

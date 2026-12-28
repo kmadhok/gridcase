@@ -133,7 +133,7 @@ def test_2_explain_failure_still_saves_earlier_spans_and_restores_context(
     case = list_cases(conn)[0]
     trace = read_trace(conn, case.case_id)
     top = [s for s in trace["spans"] if s["parent_seq"] is None]
-    assert [s["name"] for s in top] == ["compare", "plan", "execute", "explain"]
+    assert [s["name"] for s in top] == ["compare", "plan", "execute", "drill", "explain"]
     assert top[-1]["status"] == "error"
     assert top[-1]["detail"]["error"] == "planted explanation failure"
     assert active_tracer.get() is None

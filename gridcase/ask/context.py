@@ -22,6 +22,8 @@ def cite_code(receipt_id: str) -> str:
 def case_context(case: CaseRecord) -> dict[str, Any]:
     templates = {t.id: t for t in load_templates()}
     ranked = case.conclusion.ranked if case.conclusion else []
+    structured = bool(case.conclusion and any(c.section for c in case.conclusion.claims))
+    mix = case.metric == "returning_share" and structured
     causes = []
     for v in ranked:
         name, blurb = CAUSES.get(v.id, (v.id, ""))
@@ -32,10 +34,14 @@ def case_context(case: CaseRecord) -> dict[str, Any]:
                 "name": name,
                 "what_it_means": blurb,
                 "status": STATUS.get(v.status, v.status),
-                "likely": v.confidence,
+                "likely": None if structured else v.confidence,
                 "explains_share_of_gap": v.coverage,
-                "mechanism": t.mechanism if t else "",
-                "what_rules_it_out": t.falsifier if t else "",
+                "mechanism": blurb if mix else (t.mechanism if t else ""),
+                "what_rules_it_out": (
+                    "Compare the effects of normalising each wallet count separately."
+                    if mix and v.id == "D3_NEW_TRADERS"
+                    else (t.falsifier if t else "")
+                ),
             }
         )
     plan = [
@@ -53,12 +59,14 @@ def case_context(case: CaseRecord) -> dict[str, Any]:
     evidence = [
         {
             "cite_as": cite_code(r.receipt_id),
+            "as_of": r.as_of.isoformat(),
             "check": CHECKS.get(r.tool, r.tool),
             "tool": r.tool,
             "inputs": r.inputs,
             "output": r.output,
         }
         for r in case.receipts
+        if not (mix and r.tool == "by.trader" and r.output.get("kpi") == "returning_share")
     ]
     return {
         "page": "investigation",

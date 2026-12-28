@@ -97,6 +97,12 @@ def make_plan(llm: LLM, ctx: PlanContext) -> tuple[InvestigationPlan, int, LLMUs
         plan = plan.model_copy(update={"case_id": ctx.case_id, "as_of": ctx.as_of, "source": "llm"})
         errors = validate_plan(plan) if _VALIDATE else []
         if not errors:
+            if ctx.kpi == "returning_share" and not {
+                "D3_NEW_TRADERS",
+                "D2_ONE_CATEGORY",
+            }.intersection(ctx.applicable).issubset(plan.hypotheses):
+                # The component and category checks feed the deterministic second round.
+                return default_plan(ctx), attempt, usage
             return plan, attempt, usage
         feedback = [f"{e.code}: {e.message}" for e in errors]
     return default_plan(ctx), MAX_ATTEMPTS, usage
