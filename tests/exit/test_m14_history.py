@@ -152,3 +152,63 @@ def test_new_wallet_count_cannot_explain_itself(market_store: Path) -> None:
         assert "England vs Czechia" in case.conclusion.claims[0].text
         recheck(c, case.case_id, AS_OF + timedelta(days=1))
         assert get_case(c, case.case_id).verdicts.get("D3_NEW_TRADERS") != "confirmed"
+
+
+def test_legacy_wallet_driver_and_recheck_precedence(market_store: Path) -> None:
+    from gridcase.memory.reexplain import rebuild_ranking
+
+    with connect(market_store) as c:
+        add_trades(
+            c,
+            [dict(ts=WINDOW_START, wallet=f"new{i}", usd=10, condition_id="m1") for i in range(40)],
+        )
+        case = investigate(c, FakeLLM(), "new_traders", AS_OF)
+        recheck(c, case.case_id, AS_OF + timedelta(days=1))
+        c.execute("DELETE FROM ledger WHERE tool LIKE 'investigation.%'")
+        old = get_case(c, case.case_id)
+        assert old.conclusion and old.recheck
+        old.conclusion.claims = []
+        driver = next(v for v in old.conclusion.ranked if v.id == "D3_NEW_TRADERS")
+        driver.status = "supported"
+        old.top_hypothesis = "D3_NEW_TRADERS"
+        old.verdicts.update(
+            D0_DATA_PROBLEM="refuted", D3_NEW_TRADERS="confirmed", D1_ONE_MARKET="superseded"
+        )
+        save_case(c, old)
+        revision = prepare(c, old.case_id)
+        assert revision and revision.after.top_hypothesis == "D1_ONE_MARKET"
+        assert revision.after.verdicts["D1_ONE_MARKET"] == "confirmed"
+        assert revision.after.recheck
+        assert revision.after.recheck["diffs"]["D1_ONE_MARKET"]["after"] == "confirmed"
+        old.verdicts["D0_DATA_PROBLEM"] = "confirmed"
+        save_case(c, old)
+        corrected = prepare(c, old.case_id)
+        assert corrected and corrected.after.top_hypothesis == "D0_DATA_PROBLEM"
+        assert all(
+            v.status == "open"
+            for v in rebuild_ranking(old, original_receipts(old), {})
+            if v.id == driver.id
+        )
+
+
+def test_replay_rejects_changed_leader_from_shorter_history(market_store: Path) -> None:
+    import json
+
+    with connect(market_store) as c:
+        add_trades(c, one_market_tripled())
+        case = investigate(c, FakeLLM(), "volume_usd", AS_OF)
+        recheck(c, case.case_id, AS_OF + timedelta(days=1))
+        c.execute("DELETE FROM ledger WHERE tool LIKE 'investigation.%'")
+        old = get_case(c, case.case_id)
+        assert old.conclusion and old.conclusion.top_hypothesis == "D1_ONE_MARKET"
+        old.conclusion.claims = []
+        save_case(c, old)
+        r = next(r for r in original_receipts(old) if r.tool == "by.market")
+        r.inputs["baseline_days"] = 3
+        r.output["top_share"] = 0.01
+        c.execute(
+            "UPDATE ledger SET receipt_json=? WHERE receipt_id=?",
+            [json.dumps(r.model_dump(mode="json")), r.receipt_id],
+        )
+        with pytest.raises(ValueError, match="Changed driver evidence"):
+            prepare(c, old.case_id)

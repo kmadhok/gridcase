@@ -17,6 +17,7 @@ import duckdb
 from gridcase.explain.brief import assemble
 from gridcase.explain.verifier import verify
 from gridcase.followthrough import (
+    DATA,
     LEADS,
     NEW,
     can_drill,
@@ -80,7 +81,15 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
     tool = LEADS.get(top or "")
     extra = []
     if tool and not segment(before, compare, tool) and can_drill(conn, compare, before):
-        extra.append(run_tool(conn, tool, compare.inputs, compare.as_of))
+        aligned = run_tool(conn, tool, compare.inputs, compare.as_of)
+        # An early 3-day plan and 7-day comparison can have the same 3 available
+        # days. Never transfer a saved ranking to a different breakdown.
+        if not segment([aligned], compare, tool) or not any(
+            r.tool == tool and r.as_of == compare.as_of and r.output == aligned.output
+            for r in before
+        ):
+            raise ValueError(f"Changed driver evidence for {case_id}")
+        extra.append(aligned)
     extra.extend(drill(conn, compare, before + extra, ranked))
     usual = within_usual_range(compare.output)
     base = old.conclusion.model_copy(
@@ -104,16 +113,23 @@ def prepare(conn: duckdb.DuckDBPyConnection, case_id: str) -> Revision | None:
             case.recheck["diffs"][v.id]["before"] = v.status
     if old.metric == "new_traders" and NEW in case.verdicts:
         case.verdicts[NEW] = "open"
-        case.recheck["verdicts"][NEW] = "open"
-        case.recheck["diffs"][NEW]["after"] = "open"
-        if case.top_hypothesis == NEW:
-            case.top_hypothesis = next(
+        if case.verdicts.get(DATA) in {"confirmed", "superseded"}:
+            case.top_hypothesis = DATA
+            case.verdicts[DATA] = "confirmed"
+        elif case.top_hypothesis == NEW:
+            # A superseded driver passed its test and lost the headline only to NEW.
+            restored = next(
+                (key for key, status in case.verdicts.items() if status == "superseded"), None
+            )
+            if restored:
+                case.verdicts[restored] = "confirmed"
+            case.top_hypothesis = restored or next(
                 (v.id for v in ranked if case.verdicts.get(v.id) == "confirmed"), None
             )
-            case.recheck["new_top"] = case.top_hypothesis
     at = datetime.fromisoformat(case.recheck["as_of"])
     if limited_opening(answer):
         case.top_hypothesis = coverage_only(conn, compare, at, old.receipts, case.verdicts)
+    if old.metric == "new_traders" or limited_opening(answer):
         case.recheck.update(new_top=case.top_hypothesis, verdicts=case.verdicts)
         for key, diff in case.recheck["diffs"].items():
             diff["after"] = case.verdicts.get(key, "open")
