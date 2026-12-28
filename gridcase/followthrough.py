@@ -117,7 +117,12 @@ def mix_status(mix: Receipt | None, compare: Receipt) -> bool | None:
     if a is None or b is None or a == b:
         return None
     direction = 1 if compare.output["change"] > 0 else -1
-    return bool((o["share"] - a) * direction > 0 and (b - a) * direction > 0)
+    undo_new = (o["share"] - a) * direction
+    undo_returning = (o["share"] - b) * direction
+    # Mean daily shares can differ from the share of the mean counts.
+    if max(undo_new, undo_returning) <= 0:
+        return None
+    return bool(undo_new > undo_returning)
 
 
 def rerank(
@@ -140,13 +145,19 @@ def rerank(
     return sorted(out, key=lambda v: {"supported": 0, "open": 1, "refuted": 2}[v.status])
 
 
+def count_text(value: float) -> str:
+    if abs(value) < 100 and not float(value).is_integer():
+        return f"{value:,.1f}"
+    return f"{value:,.0f}"
+
+
 def amount(kpi: str, value: float) -> str:
     unit = load_kpis()[0][kpi].unit
     if unit == "share":
         return f"{value:.1%}"
     if unit == "usd":
         return f"${value:,.2f}"
-    return f"{value:,.2f}" if unit == "ratio" else f"{value:,.0f}"
+    return f"{value:,.2f}" if unit == "ratio" else count_text(value)
 
 
 def follow_up(

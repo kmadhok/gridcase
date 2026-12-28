@@ -22,9 +22,8 @@ def cite_code(receipt_id: str) -> str:
 def case_context(case: CaseRecord) -> dict[str, Any]:
     templates = {t.id: t for t in load_templates()}
     ranked = case.conclusion.ranked if case.conclusion else []
-    mix = case.metric == "returning_share" and any(
-        r.tool == "investigation.wallet_mix" for r in case.receipts
-    )
+    structured = bool(case.conclusion and any(c.section for c in case.conclusion.claims))
+    mix = case.metric == "returning_share" and structured
     causes = []
     for v in ranked:
         name, blurb = CAUSES.get(v.id, (v.id, ""))
@@ -35,7 +34,7 @@ def case_context(case: CaseRecord) -> dict[str, Any]:
                 "name": name,
                 "what_it_means": blurb,
                 "status": STATUS.get(v.status, v.status),
-                "likely": None if mix else v.confidence,
+                "likely": None if structured else v.confidence,
                 "explains_share_of_gap": v.coverage,
                 "mechanism": blurb if mix else (t.mechanism if t else ""),
                 "what_rules_it_out": (

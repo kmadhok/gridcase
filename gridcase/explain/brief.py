@@ -5,7 +5,7 @@ from __future__ import annotations
 from gridcase.explain.explainer import DRIVER_WORDS
 from gridcase.explain.schema import Claim, Conclusion, Section
 from gridcase.explain.verifier import verify
-from gridcase.followthrough import DATA, LEADS, amount, mix_status, segment
+from gridcase.followthrough import DATA, LEADS, amount, count_text, mix_status, segment
 from gridcase.ledger.schema import Receipt
 from gridcase.semantic.kpis import load_kpis
 
@@ -51,8 +51,8 @@ def wallet_claims(compare: Receipt, mix: Receipt) -> list[Claim]:
         _claim(
             "evidence",
             f"{o['new']:,.0f} active wallets first appeared in our record that day "
-            f"(usual {o['expected_new']:,.0f}). Returning wallets numbered "
-            f"{o['returning']:,.0f} (usual {o['expected_returning']:,.0f}).",
+            f"(usual {count_text(o['expected_new'])}). Returning wallets numbered "
+            f"{o['returning']:,.0f} (usual {count_text(o['expected_returning'])}).",
             mix,
         ),
     ]
@@ -61,7 +61,7 @@ def wallet_claims(compare: Receipt, mix: Receipt) -> list[Claim]:
             _claim(
                 "evidence",
                 f"{o['market']} had {o['market_new']:,.0f} newly seen "
-                f"wallets, against {o['market_expected_new']:,.0f} in a typical window.",
+                f"wallets, against {count_text(o['market_expected_new'])} in a typical window.",
                 mix,
             )
         )
@@ -257,8 +257,8 @@ def assemble(
             _claim(
                 "alternatives",
                 f"Trades covered {o['now']:,} identifiable same-day "
-                f"sports matchups versus {o['expected']:,.0f} usually. These are traded matchups, "
-                "not every game scheduled or live.",
+                f"sports matchups versus {count_text(o['expected'])} usually. "
+                "This counts only matchups that traded. The full schedule may differ.",
                 slate,
             )
         )
