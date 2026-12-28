@@ -118,5 +118,80 @@ describe("CaseView", () => {
     render(<CaseView id={CASE.case_id} initial={CASE} />);
     expect(screen.queryByTestId("rank-note")).not.toBeInTheDocument();
   });
-});
+  describe("a structured (deeper) investigation", () => {
+    const wallet = {
+      receipt_id: "w1", tool: "investigation.wallet_mix", inputs: {}, as_of: "2026-10-05T14:20:00", data_version: null,
+      output: { first_seen_wallets: 41, returning_wallets: 388 }, effect_size: null, runtime_ms: 4, sql: [{ sql: "SELECT wallet_mix", rows_hash: "w" }],
+    };
+    const later = {
+      receipt_id: "f1", tool: "investigation.detail", inputs: {}, as_of: "2026-10-06T14:20:00", data_version: null,
+      output: { value: 910000 }, effect_size: null, runtime_ms: 3, sql: [{ sql: "SELECT later_window", rows_hash: "f" }],
+    };
+    const claims = [
+      { text: "One World Cup match drove the jump.", receipt_ids: ["r1"], tier: "governed" as const, section: "verdict" as const },
+      { text: "England vs Czechia accounts for 72% of the change.", receipt_ids: ["r1"], tier: "governed" as const, section: "evidence" as const },
+      { text: "It was not a wave of first-seen wallets: 41 of 429.", receipt_ids: ["w1"], tier: "governed" as const, section: "alternatives" as const },
+      { text: "No action: expect volume to settle after the match.", receipt_ids: [], tier: "inferred" as const, section: "recommendation" as const },
+    ];
+    const deep = {
+      ...CASE,
+      conclusion: { ...CASE.conclusion!, claims },
+      receipts: [...CASE.receipts, wallet, later],
+      recheck: { ...CASE.recheck!, follow_up: { text: "A day later volume was back to $910k.", receipt_ids: ["f1"], tier: "governed" as const } },
+    };
 
+    it("leads with the verdict, before the driver list, with its evidence and query", async () => {
+      render(<CaseView id={CASE.case_id} initial={deep} />);
+      const verdict = screen.getByTestId("verdict");
+      expect(verdict).toHaveTextContent("One World Cup match drove the jump.");
+      expect(verdict.compareDocumentPosition(screen.getByTestId("hypothesis-tree")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByText(/Best-supported cause/)).not.toBeInTheDocument();
+      await userEvent.click(within(verdict).getByTestId("claim-0"));
+      await userEvent.click(within(verdict).getByTestId("toggle-sql"));
+      expect(within(verdict).getByTestId("receipt-sql")).toHaveTextContent("WITH win AS");
+    });
+
+    it("groups evidence, the alternatives it ruled out and the recommendation", async () => {
+      render(<CaseView id={CASE.case_id} initial={deep} />);
+      expect(within(screen.getByTestId("section-evidence")).getByTestId("claim-1")).toHaveTextContent("72% of the change");
+      const alt = screen.getByTestId("section-alternatives");
+      expect(alt).toHaveTextContent("Other explanations checked");
+      await userEvent.click(within(alt).getByTestId("claim-2"));
+      expect(within(alt).getByTestId("receipt")).toHaveTextContent("First-seen wallets or returning ones?");
+      expect(screen.getByTestId("section-recommendation")).toHaveTextContent("No action: expect volume to settle");
+      expect(within(screen.getByTestId("claims")).queryByTestId("claim-0")).not.toBeInTheDocument();
+    });
+
+    it("does not present heuristic scores as likelihood or share explained", () => {
+      const { container } = render(<CaseView id={CASE.case_id} initial={deep} />);
+      expect(container).not.toHaveTextContent(/% likely/);
+      expect(container).not.toHaveTextContent(/of the gap/);
+      expect(screen.queryByTestId("rank-note")).not.toBeInTheDocument();
+    });
+
+    it("keeps the later follow-up apart from the re-run of the original window", async () => {
+      render(<CaseView id={CASE.case_id} initial={deep} />);
+      const fu = screen.getByTestId("follow-up");
+      expect(fu).toHaveTextContent("What happened afterwards");
+      expect(fu).toHaveTextContent("A day later volume was back to $910k.");
+      await userEvent.click(within(fu).getByTestId("follow-up-claim"));
+      await userEvent.click(within(fu).getByTestId("toggle-sql"));
+      expect(within(fu).getByTestId("receipt-sql")).toHaveTextContent("SELECT later_window");
+      expect(screen.getByTestId("rerun")).toHaveTextContent("Same hours, checked again");
+      expect(screen.getByTestId("verify-diff")).toBeInTheDocument();
+    });
+
+    it("leaves a legacy case as it was", () => {
+      render(<CaseView id={CASE.case_id} initial={{ ...CASE, conclusion: { ...CASE.conclusion!, claims: CASE.conclusion!.claims.map((c) => ({ ...c, section: null })) } }} />);
+      expect(screen.getByText(/Best-supported cause/)).toBeInTheDocument();
+      expect(screen.queryByTestId("verdict")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("follow-up")).not.toBeInTheDocument();
+      expect(screen.getByTestId("hypothesis-tree")).toHaveTextContent("68% likely");
+    });
+  });
+
+  it("never calls first-seen wallets new to Polymarket", async () => {
+    const { HYPOTHESES } = await import("../labels");
+    expect(JSON.stringify(HYPOTHESES)).not.toMatch(/new to Polymarket/i);
+  });
+});

@@ -5,11 +5,18 @@ const API = `${BASE_PATH}api`;
 export type Tier = "governed" | "derived" | "inferred";
 export type Status = "open" | "supported" | "refuted" | "confirmed" | "superseded";
 
+export type ClaimSection = "verdict" | "evidence" | "alternatives" | "recommendation";
+
 export interface Claim {
   text: string;
   receipt_ids: string[];
   tier: Tier;
+  /** Set on structured (deeper) investigations; missing or null on older cases. */
+  section?: ClaimSection | null;
 }
+
+/** A structured investigation tags its sentences by section; older cases tag none. */
+export const isStructured = (claims: Claim[] | undefined): boolean => (claims ?? []).some((cl) => !!cl.section);
 
 export interface Verdict {
   id: string;
@@ -73,6 +80,8 @@ export interface CaseFull extends CaseSummary {
     verdicts: Record<string, string>;
     diffs: Record<string, { before: string | null; after: string }>;
     new_top: string | null;
+    /** What the hours after the case showed; its evidence is in `receipts`. Not the re-run of the original window. */
+    follow_up?: Claim | null;
   } | null;
   /** Set when the case was retracted (e.g. judged during a data outage); absent on older servers. */
   retracted?: { at: string; reason: string; span: [string, string] | null } | null;
