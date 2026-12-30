@@ -246,12 +246,13 @@ def poll_once(
             return PollResult(new, error=str(e), pages=pages)
         pages += 1
         if not page:
-            reached = True
+            if oldest is not None and (state.last_ts is None or oldest <= state.last_ts):
+                reached = True
             break
         trades = [{V1_NAMES.get(k, k): v for k, v in t.items()} for t in page]
         stamps = [int(t["timestamp"]) for t in trades]
         newest = max(stamps) if newest is None else newest
-        oldest = min(stamps)
+        oldest = min(stamps) if oldest is None else min(oldest, min(stamps))
         keep_from = newest - KEEP_SEEN_S
         fresh = [
             t
@@ -264,7 +265,11 @@ def poll_once(
                 state.seen[trade_key(t)] = int(t["timestamp"])
         _append(root, fresh)
         new += len(fresh)
-        if state.last_ts is None or oldest <= state.last_ts:
+        if (
+            state.last_ts is None
+            or oldest < state.last_ts
+            or (oldest == state.last_ts and cursor is None)
+        ):
             reached = True
             break
         if cursor is None:
@@ -324,6 +329,7 @@ def fill_gaps(
     pending = [g for g in _read_gaps(root / "gaps.jsonl") if (g["from_ts"], g["to_ts"]) not in done]
     total = len(pending)
     cursor: str | None = None
+    oldest: int | None = None
     saved = pages = 0
     error = None
     while pending and pages < max_pages:
@@ -334,18 +340,34 @@ def fill_gaps(
             break
         pages += 1
         if not page:
+            if oldest is not None:
+                done_now = [g for g in pending if oldest <= int(g["from_ts"])]
+                if done_now:
+                    _mark_filled(root, done_now)
+                pending = [g for g in pending if oldest > int(g["from_ts"])]
             break
         trades = [{V1_NAMES.get(k, k): v for k, v in t.items()} for t in page]
         stamps = [int(t["timestamp"]) for t in trades]
         lo, hi = min(stamps), max(stamps)
+        oldest = lo if oldest is None else min(oldest, lo)
         spans = [
             (g["from_ts"], g["to_ts"]) for g in pending if g["from_ts"] <= hi and g["to_ts"] >= lo
         ]
         inside = [t for t in trades if any(a <= int(t["timestamp"]) <= b for a, b in spans)]
         _append(root, inside)
         saved += len(inside)
-        _mark_filled(root, [g for g in pending if lo <= int(g["from_ts"])])
-        pending = [g for g in pending if lo > int(g["from_ts"])]
+        done_now = [
+            g
+            for g in pending
+            if lo < int(g["from_ts"]) or (lo == int(g["from_ts"]) and cursor is None)
+        ]
+        if done_now:
+            _mark_filled(root, done_now)
+        pending = [
+            g
+            for g in pending
+            if not (lo < int(g["from_ts"]) or (lo == int(g["from_ts"]) and cursor is None))
+        ]
         if cursor is None:
             break
     return FillResult(saved, total - len(pending), len(pending), pages, error)

@@ -156,13 +156,14 @@ def test_a_poll_pages_back_until_it_reaches_the_last_saved_trade(tmp_path: Path)
         [
             [trade(T0 + 300, "t6"), trade(T0 + 250, "t5")],
             [trade(T0 + 200, "t4"), trade(T0 + 150, "t3")],
-            [trade(T0 + 100, "t2"), trade(T0, "t1")],  # reaches last_ts
-            [trade(T0 - 100, "never asked for")],
+            [trade(T0 + 100, "t2"), trade(T0, "t1")],  # reaches last_ts; next page may share T0
+            [trade(T0 - 100, "past last_ts")],
+            [trade(T0 - 200, "never asked for")],
         ]
     )
     state = CollectorState(last_ts=T0)
     r = poll_once(feed.client(), tmp_path, state, retry_wait=0)
-    assert r.gap is False and r.pages == 3
+    assert r.gap is False and r.pages == 4 and len(feed.requests) == 4
     assert {x["transactionHash"] for x in read_raw(tmp_path)} == {
         "t1",
         "t2",
