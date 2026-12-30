@@ -160,8 +160,8 @@ export function startScene(canvas: HTMLCanvasElement, scene: Scene) {
       range.selectNodeContents(el);
       for (const r of Array.from(range.getClientRects())) mark(r, 6);
     });
-    // Panels and the nav are opaque already; marking them just saves drawing what can't be seen.
-    document.querySelectorAll("header nav, main .panel, main button, main form, main select, main label").forEach((el) => mark(el.getBoundingClientRect(), 0));
+    // Panels and both bars are opaque already; marking them just saves drawing what can't be seen.
+    document.querySelectorAll("site-bar, header:has(nav), main .panel, main button, main form, main select, main label").forEach((el) => mark(el.getBoundingClientRect(), 0));
   }
 
   function draw() {

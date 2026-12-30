@@ -96,6 +96,7 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
   let W = 0, H = 0, dpr = 1, cw = 8, ch = 13, cols = 0, rows = 0;
   let stamp = new Uint32Array(0);
   let veil = new Uint8Array(0);
+  let top = 3; // the first row below the bars
   let frameId = 0;
   const cells: number[][] = [];
   const chars: string[][] = [];
@@ -141,6 +142,8 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
   /** Cells under the page's text stay empty, so the ridges never run through a sentence. */
   function measureText() {
     veil = new Uint8Array(cols * rows);
+    const bars = Array.from(document.querySelectorAll("site-bar, header:has(nav)"), (el) => el.getBoundingClientRect().bottom);
+    top = Math.max(3, Math.ceil(Math.max(0, ...bars) / ch));
     const mark = (r: DOMRect, pad: number) => {
       if (r.bottom < 0 || r.top > H) return;
       const c0 = Math.max(0, Math.floor((r.left - pad) / cw));
@@ -154,8 +157,8 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
       range.selectNodeContents(el);
       for (const r of Array.from(range.getClientRects())) mark(r, 6);
     });
-    // Panels and the nav are opaque already; marking them just saves drawing what can't be seen.
-    document.querySelectorAll("header nav, main .panel, main button, main form").forEach((el) => mark(el.getBoundingClientRect(), 0));
+    // Panels and both bars are opaque already; marking them just saves drawing what can't be seen.
+    document.querySelectorAll("site-bar, header:has(nav), main .panel, main button, main form").forEach((el) => mark(el.getBoundingClientRect(), 0));
   }
 
   function put(cell: number, glyph: string, colour: 0 | 1 | 2, alpha: number) {
@@ -198,7 +201,6 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
     for (const b of cells) b.length = 0;
     for (const b of chars) b.length = 0;
 
-    const top = 3;
     const n = lanes.length;
     const spacing = Math.max(2, (rows - top - 2) / n);
     const amp = Math.min(10, spacing * 3.6);
@@ -329,7 +331,6 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
 
   /** Fire a flare for each out-of-range hour the sweep has just crossed. */
   function fireFlares(fromCol: number, toCol: number) {
-    const top = 3;
     const spacing = Math.max(2, (rows - top - 2) / lanes.length);
     const amp = Math.min(10, spacing * 3.6);
     lanes.forEach((lane, li) => {
