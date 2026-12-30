@@ -17,11 +17,8 @@ from gridcase.store.db import connect, one
 
 
 def _parse_date(s: str) -> datetime:
-    return (
-        datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(UTC).replace(tzinfo=None)
-        if "T" in s
-        else datetime.fromisoformat(s)
-    )
+    dt = datetime.fromisoformat(s[:-1] + "+00:00" if s.endswith(("Z", "z")) else s)
+    return dt.astimezone(UTC).replace(tzinfo=None) if dt.tzinfo is not None else dt
 
 
 def cmd_init(_: argparse.Namespace) -> int:

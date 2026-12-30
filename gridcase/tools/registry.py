@@ -4,19 +4,29 @@ change (docs/DECISIONS.md). Every tool reads trades only through the semantic la
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from gridcase.explore.query import ExploreQuery
 from gridcase.semantic.kpis import FilterValue, Limit
+
+
+def _naive_utc(t: datetime) -> datetime:
+    """Normalise offset-aware timestamps to naive UTC, matching the store and semantic layer."""
+    return t.astimezone(UTC).replace(tzinfo=None) if t.tzinfo is not None else t
+
+
+Dt = Annotated[datetime, AfterValidator(_naive_utc)]
+Window = tuple[Dt, Dt]
 
 
 class KpiWindow(BaseModel):
     kpi: str
     filters: dict[str, FilterValue] = Field(default_factory=dict)
     limits: list[Limit] = Field(default_factory=list)
-    window: tuple[datetime, datetime]
+    window: Window
     # compared with the same hours on each of this many previous days
     baseline_days: int = Field(default=7, ge=1, le=28)
 
@@ -26,7 +36,7 @@ class Breakdown(KpiWindow):
 
 
 class CoverageInputs(BaseModel):
-    window: tuple[datetime, datetime]
+    window: Window
 
 
 # one breakdown tool per dimension: the falsifier language reads `tool.name.field`, so two
@@ -47,8 +57,6 @@ TOOL_INPUTS: dict[str, type[BaseModel]] = {
 }
 
 TOOL_NAMES: list[str] = sorted(TOOL_INPUTS)
-
-Window = tuple[datetime, datetime]
 
 
 class TotalsInputs(BaseModel):

@@ -84,11 +84,8 @@ class DbtDocsFiles(StaticFiles):
 
 
 def _parse(t: str) -> datetime:
-    return (
-        datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(UTC).replace(tzinfo=None)
-        if "+" in t or t.endswith("Z")
-        else datetime.fromisoformat(t)
-    )
+    dt = datetime.fromisoformat(t[:-1] + "+00:00" if t.endswith(("Z", "z")) else t)
+    return dt.astimezone(UTC).replace(tzinfo=None) if dt.tzinfo is not None else dt
 
 
 NOW_PAGE_CASES = 10

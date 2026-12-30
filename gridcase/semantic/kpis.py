@@ -12,13 +12,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import cache
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import duckdb
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from gridcase.config import ONTOLOGY_DIR
 from gridcase.semantic.expr import Node, identifiers, parse_expr, to_sql
@@ -103,11 +103,18 @@ class Limit(BaseModel):
     value: float = Field(allow_inf_nan=False)
 
 
+def _naive_utc(t: datetime) -> datetime:
+    return t.astimezone(UTC).replace(tzinfo=None) if t.tzinfo is not None else t
+
+
+Dt = Annotated[datetime, AfterValidator(_naive_utc)]
+
+
 class KpiQuery(BaseModel):
     kpi: str
     grain: Grain = "hour"
-    window: tuple[datetime, datetime]
-    as_of: datetime
+    window: tuple[Dt, Dt]
+    as_of: Dt
     filters: Filters = Field(default_factory=dict)
     limits: list[Limit] = Field(default_factory=list)
     group_by: str | None = None
@@ -157,7 +164,7 @@ def month_to_date(as_of: datetime) -> tuple[datetime, datetime]:
 
 
 def _ts(t: datetime) -> str:
-    return f"TIMESTAMP '{t:%Y-%m-%d %H:%M:%S}'"
+    return f"TIMESTAMP '{_naive_utc(t):%Y-%m-%d %H:%M:%S}'"
 
 
 def _quote(value: str) -> str:
