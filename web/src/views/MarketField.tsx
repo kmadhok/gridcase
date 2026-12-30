@@ -240,7 +240,7 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
         if (cc >= 0 && rr >= 0 && cc < cols && rr < rows) put(rr * cols + cc, ".", 2, 0.7 * (1 - age / 1.2));
       }
       const c0 = Math.min(cols - f.text.length - 1, Math.max(1, Math.round(f.x) - 2));
-      const r = clearRow(Math.max(0, Math.round(f.y) - 2), c0, f.text.length);
+      const r = clearRow(Math.max(top, Math.round(f.y) - 2), c0, f.text.length);
       if (r < 0) continue;
       // A blank margin either side so the label reads against the ridges.
       write(r, c0 - 1, ` ${f.text} `, 2, 0.95 * Math.min(1, life * 2));
@@ -269,7 +269,7 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
       if (hovered !== lane.s.series) return;
       const base = top + (li + 1) * spacing;
       const label = `${lane.name} · last 48 hours`;
-      const r = clearRow(Math.max(0, Math.round(base - amp) - 1), 1, label.length);
+      const r = clearRow(Math.max(top, Math.round(base - amp) - 1), 1, label.length);
       if (r >= 0) write(r, 1, label, 0, 0.95);
     });
 
