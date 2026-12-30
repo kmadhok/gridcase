@@ -127,6 +127,8 @@ def totals_sentence(o: dict[str, Any], cur: str, prev: str) -> str:
 def share_sentence(o: dict[str, Any], cur: str) -> str:
     if o["insufficient"]:
         return "There is not enough history yet to compare category shares between periods."
+    if not o.get("segments") or "top_gainer" not in o or "top_loser" not in o:
+        return "There was no trading to compare category shares between periods."
     segs = {s["segment"]: s for s in o["segments"]}
     g, lo = segs[o["top_gainer"]], segs[o["top_loser"]]
     if o["gain"] < 0.005:
@@ -235,20 +237,27 @@ def headline(
     """The first card, in page order, whose story clears its bar; else the totals sentence."""
     shift, mover, swing = cards["share_shift"], cards["movers"], cards["odds_swings"]
     o = shift["data"]
-    if not o["insufficient"] and o["gain"] >= HEADLINE_SHARE_POINTS:
+    if (
+        not shift.get("insufficient")
+        and not o.get("insufficient")
+        and o.get("top_gainer")
+        and (o.get("gain") or 0) >= HEADLINE_SHARE_POINTS
+    ):
         pts = round(100 * o["gain"])
         text = (
             f"{o['top_gainer']} took {pts} more point{'s' if pts != 1 else ''} of the money {cur}."
         )
         return {**shift["sentence"], "text": text, "card": "share_shift"}
     o = mover["data"]
-    if o["markets"] and (o["markets"][0]["ratio"] or 0) >= HEADLINE_MOVER_RATIO:
-        m = o["markets"][0]
+    markets = o.get("markets") or []
+    if markets and (markets[0].get("ratio") or 0) >= HEADLINE_MOVER_RATIO:
+        m = markets[0]
         text = f"{m['market']} traded {m['ratio']:.1f} times its usual volume yesterday."
         return {**mover["sentence"], "text": text, "card": "movers"}
     o = swing["data"]
-    if o["swings"] and abs(o["swings"][0]["move"]) >= HEADLINE_SWING:
-        s = o["swings"][0]
+    swings = o.get("swings") or []
+    if swings and abs(swings[0]["move"]) >= HEADLINE_SWING:
+        s = swings[0]
         text = (
             f"Traders changed their minds on {s['market']}: {s['outcome']} went from "
             f"{cents(s['open'])} to {cents(s['close'])} yesterday."

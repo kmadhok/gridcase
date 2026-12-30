@@ -5,7 +5,7 @@ The digest (gridcase/digest.py) writes the sentences from these outputs."""
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from gridcase.semantic.kpis import Grain, KpiQuery
@@ -213,16 +213,30 @@ def retention(ctx: ToolCtx, inputs: PeriodInputs) -> Out:
 @tool("digest.rhythm")
 def rhythm(ctx: ToolCtx, inputs: PeriodInputs) -> Out:
     """Average volume in each weekday x hour (UTC) over the window, counting only hours our
-    record covers (an hour with no trades counts as zero)."""
+    record covers (outside collector gaps; an otherwise covered hour with no trades is zero)."""
     start = max(inputs.window[0], ctx.record_start() or inputs.window[0])
+    sums: dict[tuple[int, int], float] = defaultdict(float)
+    gap_hours: set[datetime] = set()
+    if start < inputs.window[1]:
+        hourly = _rows(ctx, "volume_usd", (start, inputs.window[1]), grain="hour")
+        for a, b in ctx.raw(
+            "SELECT gap_from, gap_to FROM collector_gaps WHERE gap_to > ? AND gap_from < ? "
+            "AND coalesce(detected_at, gap_to) <= ?",
+            [start, inputs.window[1], ctx.as_of],
+        ):
+            gh = max(a, start).replace(minute=0, second=0, microsecond=0)
+            while gh < min(b, inputs.window[1]):
+                gap_hours.add(gh)
+                gh += HOUR
+        for t, v in hourly:
+            if t not in gap_hours:
+                sums[(t.weekday(), t.hour)] += float(v or 0.0)
     slots: dict[tuple[int, int], int] = defaultdict(int)
     h = start
     while h < inputs.window[1]:
-        slots[(h.weekday(), h.hour)] += 1
+        if h not in gap_hours:
+            slots[(h.weekday(), h.hour)] += 1
         h += HOUR
-    sums: dict[tuple[int, int], float] = defaultdict(float)
-    for t, v in _rows(ctx, "volume_usd", inputs.window, grain="hour"):
-        sums[(t.weekday(), t.hour)] += float(v or 0.0)
     avg = {k: sums[k] / n for k, n in slots.items()}
     grid = [
         {"weekday": WEEKDAYS[wd], "hours": [avg.get((wd, hr)) for hr in range(24)]}
