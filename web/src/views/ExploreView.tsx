@@ -229,7 +229,7 @@ export function ExploreView({ query = "", pollMs = 1500 }: { query?: string; pol
               />
             )}
             {selectedPoint && chart && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl border border-ink bg-blush p-3.5 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl border border-edge bg-blush p-3.5 text-sm">
                 <div className="min-w-0"><span className="font-medium">{fmtTime(selectedPoint.t)}</span> <span className="text-ink-soft">· {describeHour(selectedPoint, unit)}</span></div>
                 {judged(selectedPoint)
                   ? <button type="button" onClick={() => void investigate(selectedPoint.t)} className="btn btn-sm btn-accent ml-auto">Why did this happen?</button>

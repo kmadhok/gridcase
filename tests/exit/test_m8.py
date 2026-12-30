@@ -69,7 +69,7 @@ def test_2_the_page_and_its_files_load_under_marketcase(market_store: Path) -> N
     with client(market_store) as c:
         page = c.get("/marketcase/")
         assert page.status_code == 200 and "/marketcase/assets/" in page.text
-        asset = page.text.split('src="')[1].split('"')[0]
+        asset = "/marketcase/assets/" + page.text.split('src="/marketcase/assets/')[1].split('"')[0]
         assert c.get(asset).status_code == 200
         assert c.get("/").status_code == 200  # the same build still works over Tailscale
 

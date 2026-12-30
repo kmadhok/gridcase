@@ -87,9 +87,9 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
 
   let ink = "", muted = "", accent = "";
   const colours = () => {
-    ink = cssRgb(["--color-ink", "--gc-ink"], "23,20,15");
-    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "110,102,90");
-    accent = cssRgb(["--color-accent", "--gc-accent"], "193,58,20");
+    ink = cssRgb(["--color-ink", "--gc-ink"], "255,244,234");
+    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "172,151,170");
+    accent = cssRgb(["--color-accent", "--gc-accent"], "255,194,122");
   };
   colours();
 

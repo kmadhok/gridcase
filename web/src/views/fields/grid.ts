@@ -79,9 +79,9 @@ export function startScene(canvas: HTMLCanvasElement, scene: Scene) {
   let ink = "", muted = "", accent = "";
   const styles: string[] = [];
   const restyle = () => {
-    ink = cssRgb(["--color-ink", "--gc-ink"], "23,20,15");
-    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "110,102,90");
-    accent = cssRgb(["--color-accent", "--gc-accent"], "193,58,20");
+    ink = cssRgb(["--color-ink", "--gc-ink"], "255,244,234");
+    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "172,151,170");
+    accent = cssRgb(["--color-accent", "--gc-accent"], "255,194,122");
     [ink, muted, accent].forEach((rgb, k) => {
       for (let l = 0; l < LEVELS; l++) styles[k * LEVELS + l] = `rgba(${rgb},${(0.1 + (0.88 * l) / (LEVELS - 1)).toFixed(3)})`;
     });

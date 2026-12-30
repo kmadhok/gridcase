@@ -227,8 +227,8 @@ export function Heatmap({ grid, peak }: { grid: { weekday: string; hours: (numbe
                 width={cw - 2}
                 height={ch - 2}
                 rx={2}
-                fill={v === null ? LINE : ACC}
-                fillOpacity={v === null ? 0.5 : 0.06 + 0.9 * (v / max)}
+                fill={v === null ? MARK : ACC}
+                fillOpacity={v === null ? 1 : 0.06 + 0.9 * (v / max)}
                 stroke={isPeak ? INK : undefined}
                 strokeWidth={isPeak ? 2 : undefined}
               />
@@ -236,7 +236,7 @@ export function Heatmap({ grid, peak }: { grid: { weekday: string; hours: (numbe
           })}
         </g>
       ))}
-      <T x={x0} y={y0 + 7 * ch + 18}>lighter: less money · darker: more · outlined: the busiest hour · grey: no data yet</T>
+      <T x={x0} y={y0 + 7 * ch + 18}>fainter: less money · brighter: more · outlined: the busiest hour · grey: no data yet</T>
     </Svg>
   );
 }
@@ -251,7 +251,7 @@ export function Concentration({ markets, forHalf }: { markets: number; forHalf: 
       <T x={0} y={31} fill={INK}>Volume</T>
       <rect x={L} y={16} width={W / 2} height={22} fill={ACC} />
       <rect x={L + W / 2} y={16} width={W / 2} height={22} fill={MARK} />
-      <T x={L + 8} y={31} fill="var(--gc-panel)" bold>half</T>
+      <T x={L + 8} y={31} fill="var(--gc-on-accent)" bold>half</T>
       <T x={L + W / 2 + 8} y={31} fill={INK}>the other half</T>
       <path d={`M${L} 38 L${L} 96 L${L + mw} 96 L${L + W / 2} 38 Z`} fill={ACC} fillOpacity={0.15} />
       <T x={0} y={111} fill={INK}>Markets</T>
