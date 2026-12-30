@@ -13,7 +13,7 @@ export default function App() {
   return (
     <div className="pb-16">
       {/* The site's bar (index.html) is the first row; this is the demo's own, quieter second row, stuck under it. */}
-      <header className="relative z-30 border-b border-rule bg-paper/90 px-3 backdrop-blur-md md:px-8 lg:sticky lg:top-16">
+      <header className="relative z-30 border-b border-rule bg-paper/90 px-3 backdrop-blur-md md:px-8 lg:sticky lg:top-[64px]">
         <nav aria-label="MarketCase" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 lg:h-12 lg:flex-nowrap">
           <a href={href({ view: "now" })} className="flex h-11 items-center whitespace-nowrap text-[15px] font-medium transition-colors duration-150 hover:text-accent lg:h-auto" data-testid="nav-now">MarketCase</a>
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-5 text-sm text-ink-soft lg:ml-auto lg:basis-auto lg:flex-nowrap lg:gap-x-6">

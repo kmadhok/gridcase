@@ -904,3 +904,8 @@ Built and checked by Codex; independent Round 2 reviews are left to the lead.
 - Do not use the new-wallet split as proof of a change in new-wallet count. Leave that driver open and use independent segments for the verdict and recheck. If an early plan used a shorter baseline for the leading segment, repeat that breakdown with the exact KPI window and history.
 - A later coverage check can establish that the missing data arrived. It cannot confirm a trading explanation when the original observation was unreliable. Reconcile the closed verdict, summary and follow-up table, reject duplicate revisions, and handle missing next-day readings in the single-case command.
 - Refuse to transfer a stored driver ranking if an aligned breakdown yields different evidence. The three shorter historical requests had identical outputs. When removing the circular new-wallet explanation from later verdicts, prioritize a confirmed data problem and restore a previously superseded independent driver. Apply the same exclusion on saved and reconstructed rankings during rewrites.
+
+## 2026-12-29 — Dark look, matching kanumadhok.com
+- The UI follows the site, which went dark on 2026-12-23. `slate` is now the second chart line (#6fb6e8) and `warn` a soft red (#f0a3a3), so it stays distinct from the amber accent.
+- The site's own top bar loads from https://www.kanumadhok.com/site-bar.js; the links in `web/index.html` show only without it. The demo's menu is a second row.
+- The heat map draws more money brighter, so its legend changed from "lighter/darker" to "fainter/brighter".
