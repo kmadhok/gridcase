@@ -175,7 +175,7 @@ export function DigestView({ day, initial }: { day?: string; initial?: Digest })
           {days.length > 1 && (
             <label className="normal-case tracking-normal">
               <span className="sr-only">Choose a day</span>
-              <select id="digest-day" className="cursor-pointer rounded-full border border-ink/25 bg-sheet px-2.5 py-1 text-xs font-normal text-ink-soft transition-colors duration-150 hover:border-accent" value={digest.day} onChange={(e) => navigate({ view: "digest", day: e.target.value })}>
+              <select id="digest-day" className="cursor-pointer rounded-full border border-edge bg-sheet px-2.5 py-1 text-xs font-normal text-ink-soft transition-colors duration-150 hover:border-accent" value={digest.day} onChange={(e) => navigate({ view: "digest", day: e.target.value })}>
                 {days.map((d) => <option key={d} value={d}>{longDay(d)}</option>)}
               </select>
             </label>

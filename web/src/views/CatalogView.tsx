@@ -24,7 +24,7 @@ function KpiCard({ k }: { k: CatalogKpi }) {
       </p>
       {k.watched && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="pill border-ink/25 text-ink-soft">Watched every hour</span>
+          <span className="pill border-edge text-ink-soft">Watched every hour</span>
           {k.status && <span className={k.status === "alarm" ? "font-medium text-accent" : k.status === "normal" ? "text-ok" : "text-ink-muted"}>{STATUS_TEXT[k.status] ?? k.status}</span>}
         </p>
       )}

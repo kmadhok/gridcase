@@ -6,7 +6,7 @@ import { HYPOTHESES, STATUS, TIERS } from "./labels";
 const TONE = {
   good: "border-current text-ok",
   bad: "border-current text-accent",
-  neutral: "border-ink/25 text-ink-muted",
+  neutral: "border-edge text-ink-muted",
   info: "border-current text-slate",
   warn: "border-current text-warn",
 };

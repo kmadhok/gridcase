@@ -78,7 +78,7 @@ export function TraceView({ caseId }: { caseId: string }) {
                         {span.name === "verify" && <span className="block font-normal text-ink-muted">kept {span.detail.kept ?? 0}, removed {span.detail.dropped ?? 0}</span>}
                       </div>
                       <div className="relative h-3 min-w-0 overflow-hidden" aria-hidden="true">
-                        <div data-testid="trace-bar" className={`absolute h-3 rounded-full ${usedModel(span) ? "bg-accent" : "bg-[var(--gc-mark)]"}`} style={{ left: `${left}%`, width: `${width}%`, minWidth: "2px" }} />
+                        <div data-testid="trace-bar" className={`absolute h-3 rounded-full ${usedModel(span) ? "bg-accent" : "bg-ink-muted"}`} style={{ left: `${left}%`, width: `${width}%`, minWidth: "2px" }} />
                       </div>
                       <div className="tabular min-w-0 break-words text-right text-ink-muted">
                         {duration(span.ms)}

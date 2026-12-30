@@ -87,15 +87,16 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
 
   let ink = "", muted = "", accent = "";
   const colours = () => {
-    ink = cssRgb(["--color-ink", "--gc-ink"], "23,20,15");
-    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "110,102,90");
-    accent = cssRgb(["--color-accent", "--gc-accent"], "193,58,20");
+    ink = cssRgb(["--color-ink", "--gc-ink"], "255,244,234");
+    muted = cssRgb(["--color-ink-muted", "--gc-muted"], "172,151,170");
+    accent = cssRgb(["--color-accent", "--gc-accent"], "255,194,122");
   };
   colours();
 
   let W = 0, H = 0, dpr = 1, cw = 8, ch = 13, cols = 0, rows = 0;
   let stamp = new Uint32Array(0);
   let veil = new Uint8Array(0);
+  let top = 3; // the first row below the bars
   let frameId = 0;
   const cells: number[][] = [];
   const chars: string[][] = [];
@@ -141,6 +142,8 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
   /** Cells under the page's text stay empty, so the ridges never run through a sentence. */
   function measureText() {
     veil = new Uint8Array(cols * rows);
+    const bars = Array.from(document.querySelectorAll("site-bar, header:has(nav)"), (el) => el.getBoundingClientRect().bottom);
+    top = Math.max(3, Math.ceil(Math.max(0, ...bars) / ch));
     const mark = (r: DOMRect, pad: number) => {
       if (r.bottom < 0 || r.top > H) return;
       const c0 = Math.max(0, Math.floor((r.left - pad) / cw));
@@ -154,8 +157,8 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
       range.selectNodeContents(el);
       for (const r of Array.from(range.getClientRects())) mark(r, 6);
     });
-    // Panels and the nav are opaque already; marking them just saves drawing what can't be seen.
-    document.querySelectorAll("header nav, main .panel, main button, main form").forEach((el) => mark(el.getBoundingClientRect(), 0));
+    // Panels and both bars are opaque already; marking them just saves drawing what can't be seen.
+    document.querySelectorAll("site-bar, header:has(nav), main .panel, main button, main form").forEach((el) => mark(el.getBoundingClientRect(), 0));
   }
 
   function put(cell: number, glyph: string, colour: 0 | 1 | 2, alpha: number) {
@@ -198,7 +201,6 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
     for (const b of cells) b.length = 0;
     for (const b of chars) b.length = 0;
 
-    const top = 3;
     const n = lanes.length;
     const spacing = Math.max(2, (rows - top - 2) / n);
     const amp = Math.min(10, spacing * 3.6);
@@ -238,7 +240,7 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
         if (cc >= 0 && rr >= 0 && cc < cols && rr < rows) put(rr * cols + cc, ".", 2, 0.7 * (1 - age / 1.2));
       }
       const c0 = Math.min(cols - f.text.length - 1, Math.max(1, Math.round(f.x) - 2));
-      const r = clearRow(Math.max(0, Math.round(f.y) - 2), c0, f.text.length);
+      const r = clearRow(Math.max(top, Math.round(f.y) - 2), c0, f.text.length);
       if (r < 0) continue;
       // A blank margin either side so the label reads against the ridges.
       write(r, c0 - 1, ` ${f.text} `, 2, 0.95 * Math.min(1, life * 2));
@@ -267,7 +269,7 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
       if (hovered !== lane.s.series) return;
       const base = top + (li + 1) * spacing;
       const label = `${lane.name} · last 48 hours`;
-      const r = clearRow(Math.max(0, Math.round(base - amp) - 1), 1, label.length);
+      const r = clearRow(Math.max(top, Math.round(base - amp) - 1), 1, label.length);
       if (r >= 0) write(r, 1, label, 0, 0.95);
     });
 
@@ -329,7 +331,6 @@ function startField(canvas: HTMLCanvasElement, series: SeriesView[]) {
 
   /** Fire a flare for each out-of-range hour the sweep has just crossed. */
   function fireFlares(fromCol: number, toCol: number) {
-    const top = 3;
     const spacing = Math.max(2, (rows - top - 2) / lanes.length);
     const amp = Math.min(10, spacing * 3.6);
     lanes.forEach((lane, li) => {

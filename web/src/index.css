@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* kanumadhok.com design system: warm paper, ink, one red accent. Light only. */
+/* kanumadhok.com design system (app/globals.css there): dark plum, warm amber accent. Dark only.
+   Every colour the app draws, canvas and SVG included, comes from these tokens. */
 @font-face {
   font-family: "Uncut Sans";
   src: url("/fonts/UncutSans-Variable.woff2") format("woff2");
@@ -12,24 +13,26 @@
 @theme {
   --font-sans: "Uncut Sans", ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-paper: #f2eee5;
-  --color-sheet: #faf8f3;
-  --color-shade: #e8e2d5;
-  --color-blush: #f4e1d6;
-  --color-rule: #d6cebd;
-  --color-ink: #17140f;
-  --color-ink-soft: #3f3930;
-  --color-ink-muted: #6e665a;
-  --color-accent: #c13a14;
-  --color-accent-hi: #a8310f;
-  --color-ok: #2f6b3a;
-  --color-warn: #8a5a00;
-  --color-slate: #4a6b7c;
+  --color-paper: #120c18;
+  --color-sheet: #1c1424;
+  --color-shade: #261b30;
+  --color-blush: #2d1d2d;
+  --color-rule: #3b2e46;
+  --color-edge: #52415e; /* outline of cards, buttons and fields; the hard button shadow */
+  --color-ink: #fff4ea;
+  --color-ink-soft: #d9c6cc;
+  --color-ink-muted: #ac97aa;
+  --color-accent: #ffc27a;
+  --color-accent-hi: #ffd9a8;
+  --color-on-accent: #24120a; /* text on an accent fill */
+  --color-ok: #8fd19e;
+  --color-warn: #f0a3a3;
+  --color-slate: #6fb6e8; /* the second chart line */
 }
 
 /* The app's own names for the tokens; the hand-drawn SVG charts read these. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --gc-bg: var(--color-paper);
   --gc-panel: var(--color-sheet);
   --gc-ink: var(--color-ink);
@@ -39,9 +42,29 @@
   --gc-accent: var(--color-accent); /* the miss: alarm, finding, the thing a chart points at */
   --gc-ok: var(--color-ok);
   --gc-warn: var(--color-warn);
-  --gc-mark: #cfc6b4; /* chart marks for everything the sentence is not about */
-  --gc-band: rgb(23 20 15 / 0.1); /* usual range: ink at 10% */
+  --gc-mark: var(--color-edge); /* chart marks for everything the sentence is not about */
+  --gc-band: rgb(255 244 234 / 0.1); /* usual range: ink at 10% */
+  --gc-on-accent: var(--color-on-accent);
 }
+
+/* The site's own top bar (https://www.kanumadhok.com/site-bar.js). It draws itself in a shadow root; the links
+   inside show only while the script is missing. */
+site-bar {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  min-height: 64px;
+  background: var(--color-paper);
+}
+site-bar:not(:defined) { display: flex; align-items: center; gap: 24px; padding: 0 20px; color: var(--color-ink); }
+site-bar > :first-child { margin-right: auto; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+@media (min-width: 768px) { site-bar:not(:defined) { gap: 36px; padding: 0 5vw; } }
+site-bar a:hover { color: var(--color-accent); }
+
+/* Anchors land below the bars: the site bar, plus the demo row where it sticks too. */
+html { scroll-padding-top: 80px; }
+@media (min-width: 1024px) { html { scroll-padding-top: 128px; } }
 
 html, body, #root {
   min-height: 100%;
@@ -55,19 +78,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Paper grain: a fixed noise layer under everything, too faint to read as a pattern. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.35;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 ::selection {
-  background-color: rgb(193 58 20 / 0.2);
+  background-color: var(--color-edge);
   color: var(--color-ink);
 }
 
@@ -82,10 +94,10 @@ body::before {
 }
 
 @layer components {
-  /* Cards: sheet on paper, 1px ink border, no blur. .panel is a small card; Panel adds the big radius. */
+  /* Cards: sheet on paper, 1px edge border, no blur. .panel is a small card; Panel adds the big radius. */
   .panel {
     background: var(--color-sheet);
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--color-edge);
     border-radius: 16px;
   }
   .label {
@@ -96,32 +108,32 @@ body::before {
   }
   /* Bordered button on a hard bottom edge that presses down on hover. */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-ink bg-sheet px-5 py-2.5 text-sm font-medium text-ink shadow-[0_3px_0_var(--color-ink)] transition-[transform,box-shadow,background-color,color] duration-150 hover:translate-y-[2px] hover:shadow-[0_1px_0_var(--color-ink)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_var(--color-ink)];
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-edge bg-sheet px-5 py-2.5 text-sm font-medium text-ink shadow-[0_3px_0_var(--color-edge)] transition-[transform,box-shadow,background-color,color] duration-150 hover:translate-y-[2px] hover:shadow-[0_1px_0_var(--color-edge)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_var(--color-edge)];
   }
   .btn-sm {
     @apply px-3.5 py-1.5 text-[13px];
   }
   .btn-accent {
-    @apply bg-accent text-white;
+    @apply bg-accent text-on-accent hover:bg-accent-hi;
   }
   .btn-dark {
-    @apply bg-ink text-paper hover:bg-accent disabled:hover:bg-ink;
+    @apply bg-ink text-paper hover:bg-accent hover:text-on-accent disabled:hover:bg-ink disabled:hover:text-paper;
   }
   /* Inputs, selects and text areas. */
   .field {
-    @apply rounded-2xl border border-ink bg-sheet text-ink shadow-[0_3px_0_var(--color-ink)] outline-none transition-shadow duration-150 focus-within:shadow-[0_3px_0_var(--color-accent)];
+    @apply rounded-2xl border border-edge bg-sheet text-ink shadow-[0_3px_0_var(--color-edge)] outline-none transition-shadow duration-150 focus-within:shadow-[0_3px_0_var(--color-accent)];
   }
   .pill {
     @apply inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium;
   }
   .chip {
-    @apply cursor-pointer rounded-full border border-ink/25 bg-sheet px-3 py-1 text-[13px] text-ink-soft transition-colors duration-150 hover:border-accent hover:text-accent;
+    @apply cursor-pointer rounded-full border border-edge bg-sheet px-3 py-1 text-[13px] text-ink-soft transition-colors duration-150 hover:border-accent hover:text-accent;
   }
   .link-ink {
     @apply cursor-pointer underline decoration-rule decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent hover:decoration-accent;
   }
   .code-block {
-    @apply rounded-xl border border-ink/10 bg-paper font-mono text-[11px] leading-relaxed text-ink-soft;
+    @apply rounded-xl border border-rule bg-paper font-mono text-[11px] leading-relaxed text-ink-soft;
   }
   .inner {
     @apply rounded-xl border border-rule;

@@ -131,7 +131,7 @@ function CannotAnswer() {
       <p className="text-ink-muted">I can't answer that. Here are the KPIs I currently track:</p>
       <ul aria-label="KPIs I track" className="mt-2 flex flex-wrap gap-1.5">
         {Object.values(KPIS).map((k) => (
-          <li key={k.label} className="pill border-ink/25 font-normal text-ink-soft">{k.label}</li>
+          <li key={k.label} className="pill border-edge font-normal text-ink-soft">{k.label}</li>
         ))}
       </ul>
     </div>

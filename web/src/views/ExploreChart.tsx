@@ -140,7 +140,7 @@ export function ExploreChart({
                 }}
               >
                 <rect x={W - PR + 6} y={y(v) - 11} width={PR - 8} height={22} rx={11} fill="var(--gc-accent)" />
-                <text x={W - PR + 6 + (PR - 8) / 2} y={y(v) + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="white">
+                <text x={W - PR + 6 + (PR - 8) / 2} y={y(v) + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--gc-on-accent)">
                   {which === "ceiling" ? "Ceiling" : "Floor"} {fmtValue(view.unit, v)}
                 </text>
               </g>
@@ -169,7 +169,7 @@ export function ExploreChart({
       {hovered && hover !== null && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute max-w-[260px] rounded-xl border border-ink bg-sheet px-3 py-2 text-xs"
+          className="pointer-events-none absolute max-w-[260px] rounded-xl border border-edge bg-sheet px-3 py-2 text-xs"
           style={{ left: `${Math.min((x(hover) / W) * 100, 62)}%`, top: 8 }}
         >
           <div className="font-medium">{fmtTime(hovered.t)}</div>

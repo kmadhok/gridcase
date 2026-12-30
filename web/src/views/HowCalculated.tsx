@@ -129,7 +129,7 @@ function Query({ sql }: { sql: string }) {
       <button
         type="button"
         onClick={() => void navigator.clipboard?.writeText(sql).then(() => setCopied(true))}
-        className="absolute right-2 top-2 cursor-pointer rounded-full border border-ink/25 bg-sheet px-2.5 py-0.5 text-xs text-ink-soft transition-colors duration-150 hover:border-accent hover:text-accent"
+        className="absolute right-2 top-2 cursor-pointer rounded-full border border-edge bg-sheet px-2.5 py-0.5 text-xs text-ink-soft transition-colors duration-150 hover:border-accent hover:text-accent"
       >
         {copied ? "Copied" : "Copy"}
       </button>
