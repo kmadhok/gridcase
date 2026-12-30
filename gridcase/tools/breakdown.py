@@ -15,7 +15,7 @@ from typing import Any
 
 from gridcase.semantic.kpis import Derived, KpiQuery, Nested, load_kpis
 from gridcase.tools.base import ToolCtx, ToolError, tool
-from gridcase.tools.compare import kpi_total
+from gridcase.tools.compare import is_zero_filled, kpi_total
 from gridcase.tools.registry import BREAKDOWNS, Breakdown
 
 Window = Any
@@ -60,14 +60,30 @@ def _contributions(ctx: ToolCtx, inputs: Breakdown, dim: str, w: Window) -> dict
 
 def breakdown(ctx: ToolCtx, inputs: Breakdown, dim: str) -> tuple[dict[str, Any], float | None]:
     windows = ctx.baseline_windows(inputs.window, inputs.baseline_days)
+    kpi_id = explained_kpi(inputs.kpi)
+    fill_zero = is_zero_filled(kpi_id)
     now_c = _contributions(ctx, inputs, dim, inputs.window)
-    past = [_contributions(ctx, inputs, dim, w) for w in windows]
+    now_total = kpi_total(ctx, kpi_id, inputs.filters, inputs.window, inputs.limits)
+    past: list[dict[str, float]] = []
+    past_totals: list[float] = []
+    for w in windows:
+        total = kpi_total(ctx, kpi_id, inputs.filters, w, inputs.limits)
+        if total is None:
+            if not fill_zero:
+                continue
+            past_totals.append(0.0)
+            past.append({})
+        else:
+            past_totals.append(total)
+            past.append(_contributions(ctx, inputs, dim, w))
     segments = sorted(set(now_c) | {s for p in past for s in p})
     expected = {s: sum(p.get(s, 0.0) for p in past) / len(past) for s in segments} if past else {}
-    kpi_id = explained_kpi(inputs.kpi)
-    now_total = kpi_total(ctx, kpi_id, inputs.filters, inputs.window, inputs.limits) or 0.0
-    past_totals = [kpi_total(ctx, kpi_id, inputs.filters, w, inputs.limits) or 0.0 for w in windows]
-    total_change = now_total - sum(past_totals) / len(past_totals) if past_totals else None
+    now_val = now_total if now_total is not None else (0.0 if fill_zero else None)
+    total_change = (
+        now_val - sum(past_totals) / len(past_totals)
+        if past_totals and now_val is not None
+        else None
+    )
 
     rows: list[dict[str, Any]] = []
     for s in segments:
@@ -111,8 +127,8 @@ def breakdown(ctx: ToolCtx, inputs: Breakdown, dim: str) -> tuple[dict[str, Any]
         "second_share": rows[1]["share_of_change"] if top and len(rows) > 1 else None,
         "n_segments": len(segments),
         "segments": shown,
-        "baseline_days_used": len(windows),
-        "insufficient": not windows,
+        "baseline_days_used": len(past_totals),
+        "insufficient": not past_totals,
     }
     return output, output["top_share"]
 

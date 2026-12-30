@@ -5,9 +5,15 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from gridcase.semantic.kpis import Filters, KpiQuery, Limit
+from gridcase.semantic.kpis import Filters, KpiQuery, Limit, Measure, Nested, load_kpis
 from gridcase.tools.base import ToolCtx, tool
 from gridcase.tools.registry import KpiWindow
+
+
+def is_zero_filled(kpi_id: str) -> bool:
+    """True when zero trades in a covered window means 0 (not undefined)."""
+    kpi = load_kpis()[0].get(kpi_id)
+    return isinstance(kpi, Measure) or (isinstance(kpi, Nested) and kpi.empty_is_zero)
 
 
 def kpi_total(
@@ -29,11 +35,14 @@ def kpi_total(
 @tool("kpi.compare")
 def kpi_compare(ctx: ToolCtx, inputs: KpiWindow) -> tuple[dict[str, Any], float | None]:
     now = kpi_total(ctx, inputs.kpi, inputs.filters, inputs.window, inputs.limits) or 0.0
-    past = [
-        v
-        for w in ctx.baseline_windows(inputs.window, inputs.baseline_days)
-        if (v := kpi_total(ctx, inputs.kpi, inputs.filters, w, inputs.limits)) is not None
-    ]
+    fill_zero = is_zero_filled(inputs.kpi)
+    past: list[float] = []
+    for w in ctx.baseline_windows(inputs.window, inputs.baseline_days):
+        v = kpi_total(ctx, inputs.kpi, inputs.filters, w, inputs.limits)
+        if v is not None:
+            past.append(v)
+        elif fill_zero:
+            past.append(0.0)
     expected = sum(past) / len(past) if past else None
     change = None if expected is None else now - expected
     ratio = now / expected if expected else None
